@@ -29,3 +29,6 @@ flagged/
 # Claude Code local settings
 .claude/settings.local.json
 models/
+
+# Per-answer caches for sealed evaluations
+eval/cache/

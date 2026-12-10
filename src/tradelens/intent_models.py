@@ -277,12 +277,16 @@ def qwen_generate_fn(model_name, cfg):
 _OLLAMA_URL = "http://127.0.0.1:11434"
 
 
-def ollama_generate_fn(tag, cfg):
-    """Build a greedy chat generator backed by local Ollama."""
+def ollama_generate_fn(tag, cfg, *, digest=None):
+    """Build a greedy chat generator backed by local Ollama (pinned to `digest` in the sealed run)."""
     max_new_tokens = cfg["classifier"]["prompt_max_new_tokens"]
 
     def generate(prompt):
         import requests
+
+        from tradelens import local_ollama
+
+        local_ollama.check_digest(tag, digest)
 
         response = requests.post(
             f"{_OLLAMA_URL}/api/chat",
@@ -295,7 +299,9 @@ def ollama_generate_fn(tag, cfg):
             timeout=900,  # queued behind other local Ollama work on a CPU laptop
         )
         response.raise_for_status()
-        return response.json()["message"]["content"].strip()
+        answer = local_ollama.checked_answer(response.json(), tag)
+        local_ollama.check_digest(tag, digest)
+        return answer
 
     return generate
 
