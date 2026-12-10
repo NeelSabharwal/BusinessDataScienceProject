@@ -475,3 +475,122 @@ def test_preflight_needs_no_freeze_and_never_opens_sealed_files(monkeypatch, cap
     assert all(i >= 0 for i in order), out
     assert order == sorted(order), "commands must be listed quant → redteam → rag → classifier"
     assert "--backend ollama" in out
+
+
+@pytest.mark.parametrize(
+    ("option", "changed"),
+    [
+        ("backend", "cpu"),
+        ("skip_prompt", True),
+        ("quant_run", "20261212T090000Z"),
+        ("ollama_digests", {"model": "changed"}),
+    ],
+)
+def test_cache_refuses_a_changed_run_option(tmp_path, option, changed):
+    from tradelens import answer_cache
+
+    path = tmp_path / "answers.jsonl"
+    options = dict(backend="ollama", skip_prompt=False, quant_run="20261211T090000Z", ollama_digests={"model": "old"})
+    answer_cache.AnswerCache(path, {"options": options})
+    with pytest.raises(answer_cache.CacheMismatch, match=rf"options\.{option}"):
+        answer_cache.AnswerCache(path, {"options": options | {option: changed}})
+
+
+def test_runner_options_pin_quant_start_and_check_the_current_digest(tmp_path, monkeypatch):
+    from argparse import Namespace
+
+    monkeypatch.syspath_prepend(str(REPO / "scripts"))
+    import run_test_eval
+
+    from tradelens import answer_cache, local_ollama
+
+    monkeypatch.setattr(run_test_eval, "_REPO_ROOT", tmp_path)
+    log = tmp_path / CFG["eval"]["test_run_log"]
+    log.parent.mkdir(parents=True)
+    starts = [{"name": "quant", "timestamp": f"202612{day}T090000Z"} for day in (11, 12)]
+    for start in starts:
+        cards = tmp_path / run_test_eval.archive_cfg(CFG, start)["cards"]["dir"]
+        cards.mkdir(parents=True)
+        (cards / "index.json").write_text("{}", encoding="utf-8")
+    log.write_text(json.dumps(starts[0]) + "\n", encoding="utf-8")
+    args = Namespace(name="rag", backend="ollama")
+    monkeypatch.setattr(local_ollama, "ollama_model_info", lambda tag: {"digest": "old"})
+    original = run_test_eval._run_options(CFG, args)
+    original_cards = args.quant_cards
+    cache = tmp_path / "answers.jsonl"
+    answer_cache.AnswerCache(cache, {"options": original})
+    with log.open("a", encoding="utf-8") as file:
+        file.write(json.dumps(starts[1]) + "\n")
+        file.write(json.dumps(starts[1] | {"event": "finished"}) + "\n")
+    assert run_test_eval._run_options(CFG, args)["quant_run"] == starts[1]["timestamp"]
+    assert run_test_eval._run_options(CFG, args, original) == original
+    assert args.quant_cards == original_cards
+
+    monkeypatch.setattr(local_ollama, "ollama_model_info", lambda tag: {"digest": "new"})
+    resumed = run_test_eval._run_options(CFG, args, original)
+    with pytest.raises(answer_cache.CacheMismatch, match="ollama_digests"):
+        answer_cache.AnswerCache(cache, {"options": resumed})
+
+
+def test_finished_event_refuses_resume_even_after_result_is_deleted(tmp_path, monkeypatch):
+    from tradelens import testrun
+    from tradelens.data import sha256_file
+
+    monkeypatch.setattr(guard, "require_frozen", lambda *args: None)
+    root = _root(tmp_path)
+    run = testrun.start(CFG, "quant", root=root)
+    path = testrun.finish(CFG, run, {}, root=root)
+    finished = testrun.read_log(testrun.finished_log_path(CFG, root=root))
+    assert finished[-1] == {
+        "event": "finished",
+        "name": "quant",
+        "timestamp": run["timestamp"],
+        "sha256": sha256_file(path),
+        "path": str(path.relative_to(root)),
+    }
+    path.unlink()
+    with pytest.raises(testrun.RerunRefused, match="finished"):
+        testrun.resume(CFG, "quant", root=root)
+
+
+def test_runner_refuses_to_resume_without_a_cache(tmp_path, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(REPO / "scripts"))
+    import run_test_eval
+
+    from tradelens import testrun
+
+    monkeypatch.setattr(guard, "require_frozen", lambda *args: None)
+    root = _root(tmp_path)
+    testrun.start(CFG, "quant", root=root)
+    monkeypatch.setattr(testrun, "require_freeze_answer", lambda: None)
+    real_lock, real_cache_path, real_resumable_start = testrun.lock, testrun.cache_path, testrun.resumable_start
+    monkeypatch.setattr(testrun, "lock", lambda: real_lock(root=root))
+    monkeypatch.setattr(testrun, "resumable_start", lambda cfg, name: real_resumable_start(cfg, name, root=root))
+    monkeypatch.setattr(testrun, "cache_path", lambda cfg, entry: real_cache_path(cfg, entry, root=root))
+    monkeypatch.setattr(sys, "argv", ["run_test_eval.py", "quant", "--resume"])
+    assert run_test_eval.main() == 2
+    assert "cache is missing" in capsys.readouterr().err
+    assert len(_log(root)) == 1
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{"done": False, "message": {"content": "partial"}}, {"done": True, "message": {}}],
+)
+def test_ollama_refuses_incomplete_answers(monkeypatch, payload):
+    import requests
+
+    from tradelens import local_ollama
+
+    monkeypatch.setattr(requests, "post", lambda *args, **kwargs: _Response(payload))
+    with pytest.raises(local_ollama.OllamaUnavailable, match="incomplete"):
+        local_ollama.make_ollama_generate(CFG)("question")
+
+
+def test_ollama_accepts_a_completed_empty_answer(monkeypatch):
+    import requests
+
+    from tradelens import local_ollama
+
+    monkeypatch.setattr(requests, "post", lambda *args, **kwargs: _Response({"done": True, "message": {"content": ""}}))
+    assert local_ollama.make_ollama_generate(CFG)("question") == ""

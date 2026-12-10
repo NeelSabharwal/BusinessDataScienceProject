@@ -58,27 +58,63 @@ def _quant(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     }
 
 
-def _quant_cards(cfg: dict) -> Path:
+def _quant_cards(cfg: dict, timestamp: str | None = None) -> tuple[str, Path]:
     log = _REPO_ROOT / cfg["eval"]["test_run_log"]
-    quant_run = latest_start(testrun.read_log(log), "quant")
+    entries = testrun.read_log(log)
+    if timestamp is not None:
+        entries = [entry for entry in entries if entry["timestamp"] == timestamp]
+    quant_run = latest_start(entries, "quant")
     if quant_run is None:
-        raise testrun.RerunRefused("RAG requires archived test cards from a logged quant run.")
+        raise testrun.RerunRefused("quant_run requires archived test cards from a logged quant start.")
     source = _REPO_ROOT / archive_cfg(cfg, quant_run)["cards"]["dir"]
     if not (source / "index.json").is_file():
-        raise testrun.RerunRefused(f"The latest logged quant run has no archived cards at {source}.")
-    return source
+        raise testrun.RerunRefused(f"quant_run {quant_run['timestamp']} has no archived cards at {source}.")
+    return quant_run["timestamp"], source
+
+
+def _run_options(cfg: dict, args: argparse.Namespace, stored: dict | None = None) -> dict:
+    options = dict(backend=None, skip_prompt=None, ollama_digests=None, quant_run=None)
+    if args.name in ("rag", "redteam"):
+        env = dict(os.environ, TRADELENS_LLM_BACKEND=args.backend)
+        backend = "ollama" if args.backend == "ollama" else llm.configured_backend(cfg, env)
+        options["backend"] = backend
+        if backend == "ollama":
+            tag = cfg["llm"]["ollama_model"]
+            try:
+                args.ollama_info = local_ollama.ollama_model_info(tag)
+            except local_ollama.OllamaUnavailable as exc:
+                if stored is None:
+                    raise
+                raise answer_cache.CacheMismatch(f"Cannot verify options.ollama_digests for {tag!r}: {exc}") from exc
+            options["ollama_digests"] = {tag: args.ollama_info["digest"]}
+        if stored is None:
+            options["quant_run"], args.quant_cards = _quant_cards(cfg)
+        else:
+            timestamp = stored.get("quant_run")
+            if not isinstance(timestamp, str) or not timestamp:
+                raise answer_cache.CacheMismatch("Answer cache has no valid options.quant_run.")
+            options["quant_run"], args.quant_cards = _quant_cards(cfg, timestamp)
+    elif args.name == "classifier":
+        options["skip_prompt"] = args.skip_prompt
+        if not args.skip_prompt:
+            digests = {}
+            for tag in dict.fromkeys(cfg["classifier"].get("compare_prompt_ollama", [])):
+                try:
+                    digests[tag] = local_ollama.ollama_model_info(tag)["digest"]
+                except local_ollama.OllamaUnavailable:
+                    digests[tag] = None
+            options["ollama_digests"] = digests
+    return options
 
 
 def _rag_pipeline(cfg: dict, run: dict, args: argparse.Namespace) -> tuple[ask.Pipeline, dict]:
     from tradelens import chunking, index, tool
 
-    source = _quant_cards(cfg)
     run_tool = tool.make_tool(cfg)
     cfg = archive_cfg(cfg, run)
-    shutil.copytree(source, _REPO_ROOT / cfg["cards"]["dir"], dirs_exist_ok=args.resume)
+    shutil.copytree(args.quant_cards, _REPO_ROOT / cfg["cards"]["dir"], dirs_exist_ok=args.resume)
     cfg["ask"]["card_split"] = "test"
-    env = dict(os.environ, TRADELENS_LLM_BACKEND=args.backend)
-    backend = "ollama" if args.backend == "ollama" else llm.configured_backend(cfg, env)
+    backend = args.options["backend"]
     chunks_path, _ = chunking.write_configured_chunks(cfg)
     index_path, _ = index.write_configured_index(cfg)
     classify, classifier_name = llm.make_classifier(cfg)
@@ -194,8 +230,8 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
                 partial(im.qwen_generate_fn, model_name, cfg), model=model_name, settings=prompt_settings
             )
             models[f"B4 {model_name}"] = im.PromptClassifier(generate, cfg).predict
-        for tag in dict.fromkeys(settings.get("compare_prompt_ollama", [])):
-            if im.ollama_available(tag):
+        for tag, digest in args.options["ollama_digests"].items():
+            if digest is not None:
                 generate = args.cache.wrap(
                     partial(im.ollama_generate_fn, tag, cfg), model=tag, settings=ollama_settings
                 )
@@ -359,16 +395,23 @@ def main() -> int:
         with testrun.lock():
             guard.require_frozen(f"Test run {args.name!r}")
             testrun.require_freeze_answer()
-            if args.name in ("rag", "redteam"):
-                _quant_cards(cfg)
+            stored = None
+            if args.resume:
+                entry = testrun.resumable_start(cfg, args.name)
+                stored = answer_cache.read_header(testrun.cache_path(cfg, entry)).get("options")
+                if not isinstance(stored, dict):
+                    raise answer_cache.CacheMismatch("Answer cache header is missing valid run options.")
+            args.options = _run_options(cfg, args, stored)
             if args.name == "classifier" and not _owner_questions_ready(cfg):
                 print("The owner's question set has no rows yet; write it before the one-time run.", file=sys.stderr)
                 return 2
-            if args.backend == "ollama":
-                args.ollama_info = local_ollama.ollama_model_info(cfg["llm"]["ollama_model"])
-            run = testrun.resume(cfg, args.name) if args.resume else testrun.start(cfg, args.name)
+            if args.resume:
+                run = testrun.resume(cfg, args.name, options=args.options)
+            else:
+                run = testrun.start(cfg, args.name)
             cache_path = testrun.cache_path(cfg, run)
-            args.cache = answer_cache.AnswerCache(cache_path, testrun.run_header(run))
+            header = testrun.run_header(run) | {"options": args.options}
+            args.cache = answer_cache.AnswerCache(cache_path, header, require_existing=args.resume)
             payload = args.evaluate(cfg, run, args)
             if args.ollama_error is not None:
                 raise local_ollama.OllamaUnavailable(
@@ -380,15 +423,10 @@ def main() -> int:
         print(f"Ollama: {exc}", file=sys.stderr)
         return 2
     except (guard.SealedSplitError, testrun.RerunRefused) as exc:
-        if args.name != "redteam":
-            print(exc, file=sys.stderr)
-        elif isinstance(exc, guard.SealedSplitError):
+        if args.name == "redteam" and isinstance(exc, guard.SealedSplitError):
             print("Red-team evaluation is sealed until the freeze is enabled.", file=sys.stderr)
         else:
-            print(
-                "Red-team run refused. Check the shipped eval config, owner approvals, and archived quant cards.",
-                file=sys.stderr,
-            )
+            print(exc, file=sys.stderr)
         return 2
     except Exception as exc:
         if args.name != "redteam":

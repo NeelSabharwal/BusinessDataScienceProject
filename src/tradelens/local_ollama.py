@@ -32,9 +32,12 @@ def ollama_model_info(tag: str) -> dict:
         response.raise_for_status()
         for model in response.json()["models"]:
             if model["name"] == tag:
+                digest = model["digest"]
+                if not isinstance(digest, str) or not digest:
+                    raise ValueError("Missing Ollama model digest")
                 details = model["details"]
                 fields = ("format", "family", "parameter_size", "quantization_level")
-                return {"tag": tag, "digest": model["digest"], **{key: details[key] for key in fields}}
+                return {"tag": tag, "digest": digest, **{key: details[key] for key in fields}}
     except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
         raise OllamaUnavailable(f"Could not inspect {tag!r} via local Ollama.") from exc
     raise OllamaUnavailable(f"Local Ollama does not serve {tag!r}.")
@@ -52,6 +55,13 @@ def make_ollama_generate(cfg: dict, tag: str | None = None) -> Callable[[str], s
             timeout=900,
         )
         response.raise_for_status()
-        return response.json()["message"]["content"].strip()
+        try:
+            payload = response.json()
+            content = payload["message"]["content"]
+            if payload.get("done") is False or not isinstance(content, str):
+                raise ValueError("Incomplete Ollama answer")
+        except (ValueError, KeyError, TypeError) as exc:
+            raise OllamaUnavailable(f"Local Ollama returned an incomplete answer for {model!r}.") from exc
+        return content.strip()
 
     return generate

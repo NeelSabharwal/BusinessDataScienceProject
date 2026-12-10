@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 
 from tradelens import guard
 from tradelens.config import _REPO_ROOT, config_hash, git_commit, load_config
+from tradelens.data import sha256_file
 
 _TIMESTAMP = "%Y%m%dT%H%M%SZ"
 
@@ -50,6 +51,12 @@ def latest_start(entries: list[dict], name: str) -> dict | None:
 
 def run_header(run: dict) -> dict:
     return {key: run[key] for key in ("name", "timestamp", "config_hash", "git_commit")}
+
+
+def finished_log_path(cfg: dict, *, root: Path = _REPO_ROOT) -> Path:
+    """Completion records (result checksum) live beside the start ledger, which keeps one line per start/resume."""
+    log = root / cfg["eval"]["test_run_log"]
+    return log.with_name(f"{log.stem}_finished.jsonl")
 
 
 def cache_path(cfg: dict, run: dict, *, root: Path = _REPO_ROOT) -> Path:
@@ -141,25 +148,43 @@ def start(cfg: dict, name: str, *, root: Path = _REPO_ROOT) -> dict:
     return run
 
 
-def resume(cfg: dict, name: str, *, root: Path = _REPO_ROOT) -> dict:
+def _resumable_start(cfg: dict, name: str, entries: list[dict], root: Path) -> dict:
+    entry = latest_start(entries, name)
+    if entry is None:
+        raise RerunRefused(f"Test run {name!r} has no logged start to resume.")
+    finished = any(
+        event["name"] == name and event["timestamp"] == entry["timestamp"]
+        for event in read_log(finished_log_path(cfg, root=root))
+    )
+    if finished or (root / entry["path"]).exists():
+        raise RerunRefused(f"Test run {name!r} is already finished.")
+    if entry["config_hash"] != config_hash(cfg):
+        raise RerunRefused(f"Test run {name!r} was started with a different config.")
+    if entry["git_commit"] != git_commit():
+        raise RerunRefused(f"Test run {name!r} was started at a different commit.")
+    return entry
+
+
+def resumable_start(cfg: dict, name: str, *, root: Path = _REPO_ROOT) -> dict:
+    """Find the start a CLI resume can continue before inspecting its cache."""
+    _require_run_config(cfg, name)
+    return _resumable_start(cfg, name, read_log(root / cfg["eval"]["test_run_log"]), root)
+
+
+def resume(cfg: dict, name: str, *, root: Path = _REPO_ROOT, options: dict | None = None) -> dict:
     """Continue the latest unfinished start for this config and commit."""
     from tradelens.answer_cache import AnswerCache
 
     _require_run_config(cfg, name)
     log = root / cfg["eval"]["test_run_log"]
     entries = read_log(log)
-    entry = latest_start(entries, name)
-    if entry is None:
-        raise RerunRefused(f"Test run {name!r} has no logged start to resume.")
-    if (root / entry["path"]).exists():
-        raise RerunRefused(f"Test run {name!r} is already finished.")
-    if entry["config_hash"] != config_hash(cfg):
-        raise RerunRefused(f"Test run {name!r} was started with a different config.")
-    if entry["git_commit"] != git_commit():
-        raise RerunRefused(f"Test run {name!r} was started at a different commit.")
+    entry = _resumable_start(cfg, name, entries, root)
     header = run_header(entry)
     path = cache_path(cfg, header, root=root)
-    cached_answers = AnswerCache(path, header).size if path.exists() else 0
+    if options is not None:
+        cached_answers = AnswerCache(path, header | {"options": options}, require_existing=True).size
+    else:
+        cached_answers = AnswerCache(path, header).size if path.exists() else 0
     history = [
         {"resumed_at": event["resumed_at"], "cached_answers": event["cached_answers"]}
         for event in entries
@@ -181,5 +206,22 @@ def finish(cfg: dict, run: dict, payload: dict, *, root: Path = _REPO_ROOT) -> P
             json.dumps({"provenance": run, "payload": payload}, indent=2, sort_keys=True, default=str) + "\n",
             encoding="utf-8",
         )
+        with staged.open("rb") as file:
+            os.fsync(file.fileno())
         os.link(staged, path)
+    fd = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    _append_event(
+        finished_log_path(cfg, root=root),
+        {
+            "event": "finished",
+            "name": run["name"],
+            "timestamp": run["timestamp"],
+            "sha256": sha256_file(path),
+            "path": str(path.relative_to(root, walk_up=True)),
+        },
+    )
     return path

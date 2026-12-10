@@ -4,6 +4,14 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Q14 — For information: sealed test answers come from the 7B via Ollama, and sections can resume (blocks: nothing; no answer needed)
+- **Context:** you chose "Fix both, freeze Friday" on 10 Dec (decision card). As coded before, the laptop would have generated the sealed RAG and red-team answers with Qwen2.5-0.5B, and a WSL restart mid-section would have used up that section's one run.
+- **What changes:** `rag` and `redteam` run with `--backend ollama` (Qwen2.5-7B-Instruct, 4-bit, Ollama on the laptop CPU, the same settings as the dev 7B runs). Every model answer is saved as it is made; after a restart, run the same command with `--resume` and it carries on under the same logged run (not a re-run). Details in DECISIONS.md (10 Dec).
+- **Your action at freeze:** run `python scripts/preflight_test_eval.py` first; it prints the exact commands in order (quant → redteam → rag → classifier). Keep `ollama serve` running. Don't commit while a section is unfinished.
+
+**Answer:** (none needed)
+
+
 ## Q13 — For information: a 7B prompt baseline next to target 2 (blocks: nothing; no answer needed)
 - **Context:** you chose the "Updated bundle" (8 Dec). It adds a Qwen2.5-7B plain-prompt classifier, run through local Ollama with the same prompt and shots as B4.
 - **What changes:** the classifier table gains a row `CMP B4 ollama:qwen2.5:7b-instruct`, on val now and on the test, hard and outsider sets in the one-time test run.

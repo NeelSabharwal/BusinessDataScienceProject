@@ -25,37 +25,91 @@ def _write_line(file, entry: dict) -> None:
     os.fsync(file.fileno())
 
 
+def _fsync_directory(path: Path) -> None:
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def _mkdir_durable(path: Path) -> None:
+    if path.is_dir():
+        return
+    _mkdir_durable(path.parent)
+    path.mkdir(exist_ok=True)
+    _fsync_directory(path.parent)
+
+
+def _read_header(file, path: Path) -> dict:
+    try:
+        line = file.readline()
+        stored = json.loads(line).get("header") if line.endswith(b"\n") else None
+    except (ValueError, AttributeError):
+        stored = None
+    if not isinstance(stored, dict):
+        raise CacheMismatch(f"Invalid answer cache header in {path}")
+    return stored
+
+
+def _missing_cache(path: Path) -> CacheMismatch:
+    return CacheMismatch(f"Answer cache is missing at {path}. The owner must decide how to proceed.")
+
+
+def read_header(path: Path) -> dict:
+    """Read the stored protocol without opening the cache for writes."""
+    try:
+        with path.open("rb") as file:
+            return _read_header(file, path)
+    except FileNotFoundError as exc:
+        raise _missing_cache(path) from exc
+
+
+def _differing_fields(stored: dict, expected: dict) -> list[str]:
+    return sorted(
+        key
+        for key in stored.keys() | expected.keys()
+        if key not in stored or key not in expected or stored[key] != expected[key]
+    )
+
+
 class AnswerCache:
-    def __init__(self, path: Path, header: dict):
+    def __init__(self, path: Path, header: dict, *, require_existing: bool = False):
         self.path = Path(path)
         self.hits = 0
         self.misses = 0
         self._answers: dict[str, str] = {}
-        if self.path.exists():
-            self._read(header)
+        if require_existing or self.path.exists():
+            try:
+                self._read(header)
+            except FileNotFoundError as exc:
+                raise _missing_cache(self.path) from exc
         else:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
+            _mkdir_durable(self.path.parent)
             with TemporaryDirectory(dir=self.path.parent) as temp_dir:
                 staged = Path(temp_dir) / self.path.name
                 with staged.open("w", encoding="utf-8") as file:
                     _write_line(file, {"header": header})
                 os.link(staged, self.path)
+                _fsync_directory(self.path.parent)
 
     def _read(self, header: dict) -> None:
         with self.path.open("r+b") as file:
-            try:
-                line = file.readline()
-                stored = json.loads(line).get("header") if line.endswith(b"\n") else None
-            except (ValueError, AttributeError):
-                stored = None
-            if not isinstance(stored, dict):
-                raise CacheMismatch(f"Invalid answer cache header in {self.path}")
+            stored = _read_header(file, self.path)
             if stored != header:
-                fields = sorted(key for key in stored.keys() | header.keys() if stored.get(key) != header.get(key))
+                fields = _differing_fields(stored, header)
+                if (
+                    "options" in fields
+                    and isinstance(stored.get("options"), dict)
+                    and isinstance(header.get("options"), dict)
+                ):
+                    fields.remove("options")
+                    fields.extend(f"options.{key}" for key in _differing_fields(stored["options"], header["options"]))
                 raise CacheMismatch(f"Answer cache header differs in {', '.join(fields)} at {self.path}")
 
+            header_end = file.tell()
             end = file.seek(0, os.SEEK_END)
-            file.seek(len(line))
+            file.seek(header_end)
             while file.tell() < end:
                 offset = file.tell()
                 line = file.readline()
