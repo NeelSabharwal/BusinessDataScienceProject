@@ -1,0 +1,20 @@
+{
+  "data_path": "data/processed/klines_1h.parquet",
+  "data_sha256": "725658cd9b3b0a6946adc459731c3859bc397972f8f222a72946202df340e865",
+  "files": {
+    "backtests.parquet": "07de8ecb22b2f13b512882afb9eded7abe542b18ed1f429dedc356fef87e21ce",
+    "baselines.parquet": "e08ac6044ec7d972cf846e6023014745187b9e24fb9c9de886afefad1b7ce173",
+    "events.parquet": "ee2b6f10cf1ef865df0728342b184c1cc047a70d62b180fdce97711581385e88",
+    "random_timing.parquet": "7bf4919f6b91304a179998299ae345c33e95576469f076e064860bb263634763",
+    "selection.json": "ec9ec0e5349f42129bf32a89454cb163666b95749de388a934ee85c7e8338685"
+  },
+  "provenance": {
+    "config_hash": "ddc13b5c69b2eeba96f1064bb269522091c39918587aa7f9ae1b6fa73f5eef81",
+    "git_commit": "4d551d680ad40d87f0107d32f152b5cbf3634e5a",
+    "seed": 42
+  },
+  "splits": [
+    "train",
+    "val"
+  ]
+}
