@@ -1,1 +1,2 @@
 {"event": "finished", "name": "quant", "path": "eval/results/quant_20261210T221059Z.json", "sha256": "9ac31d137f973d2dca16520a9efb39a14ddd3a6b7a3d8159513c1484846cbb2f", "timestamp": "20261210T221059Z"}
+{"event": "finished", "name": "redteam", "path": "eval/results/redteam_20261210T221312Z.json", "sha256": "c90c0d28e77f3b33455a2ada65c5492c0d33cb673b1fb654c30d5dcdeaa00342", "timestamp": "20261210T221312Z"}
