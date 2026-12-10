@@ -1,0 +1,46 @@
+{
+  "k": 4,
+  "rows": [
+    {
+      "mode": "dense",
+      "hit_at_k": 1.0,
+      "mrr": 0.9649122807017545,
+      "hit_at_1": 0.9473684210526315,
+      "tau": 0.5224995613098145,
+      "correct_refusals": 6,
+      "false_refusals": 2
+    },
+    {
+      "mode": "hybrid",
+      "hit_at_k": 1.0,
+      "mrr": 0.9649122807017545,
+      "hit_at_1": 0.9473684210526315,
+      "tau": 0.5224995613098145,
+      "correct_refusals": 6,
+      "false_refusals": 2
+    },
+    {
+      "mode": "hybrid_rerank",
+      "hit_at_k": 0.9473684210526315,
+      "mrr": 0.9473684210526315,
+      "hit_at_1": 0.9473684210526315,
+      "tau": 0.5224995613098145,
+      "correct_refusals": 7,
+      "false_refusals": 2
+    },
+    {
+      "mode": "dense_rerank",
+      "hit_at_k": 0.9473684210526315,
+      "mrr": 0.9473684210526315,
+      "hit_at_1": 0.9473684210526315,
+      "tau": 1.1499733328819275,
+      "correct_refusals": 6,
+      "false_refusals": 0
+    }
+  ],
+  "provenance": {
+    "config_hash": "c912092f8f1fdd25374d23b350c75bb63abeeec70476798ed0c44105c1a7d381",
+    "git_commit": "c63722d230dd5afc10954f7bd9d40ab6ae5be236",
+    "questions_path": "eval/rag_dev.yaml"
+  }
+}

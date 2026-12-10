@@ -1,0 +1,164 @@
+{
+  "answerable_kept": 19,
+  "balanced_accuracy": 0.9285714285714286,
+  "candidates": [
+    {
+      "answerable_kept": 19,
+      "balanced_accuracy": 0.5714285714285714,
+      "tau": -3.8056178092956543,
+      "unanswerable_refused": 1
+    },
+    {
+      "answerable_kept": 19,
+      "balanced_accuracy": 0.6428571428571428,
+      "tau": -2.7265485525131226,
+      "unanswerable_refused": 2
+    },
+    {
+      "answerable_kept": 19,
+      "balanced_accuracy": 0.7142857142857143,
+      "tau": -1.3783731162548065,
+      "unanswerable_refused": 3
+    },
+    {
+      "answerable_kept": 19,
+      "balanced_accuracy": 0.7857142857142857,
+      "tau": -0.2245626002550125,
+      "unanswerable_refused": 4
+    },
+    {
+      "answerable_kept": 19,
+      "balanced_accuracy": 0.8571428571428572,
+      "tau": 0.7776492387056351,
+      "unanswerable_refused": 5
+    },
+    {
+      "answerable_kept": 19,
+      "balanced_accuracy": 0.9285714285714286,
+      "tau": 1.1499733328819275,
+      "unanswerable_refused": 6
+    },
+    {
+      "answerable_kept": 18,
+      "balanced_accuracy": 0.9022556390977443,
+      "tau": 1.828092336654663,
+      "unanswerable_refused": 6
+    },
+    {
+      "answerable_kept": 17,
+      "balanced_accuracy": 0.8759398496240601,
+      "tau": 2.5946648120880127,
+      "unanswerable_refused": 6
+    },
+    {
+      "answerable_kept": 16,
+      "balanced_accuracy": 0.849624060150376,
+      "tau": 2.831742763519287,
+      "unanswerable_refused": 6
+    },
+    {
+      "answerable_kept": 16,
+      "balanced_accuracy": 0.9210526315789473,
+      "tau": 3.0626364946365356,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 15,
+      "balanced_accuracy": 0.8947368421052632,
+      "tau": 3.325176954269409,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 14,
+      "balanced_accuracy": 0.868421052631579,
+      "tau": 3.6136375665664673,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 13,
+      "balanced_accuracy": 0.8421052631578947,
+      "tau": 4.08341121673584,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 12,
+      "balanced_accuracy": 0.8157894736842105,
+      "tau": 4.690732955932617,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 11,
+      "balanced_accuracy": 0.7894736842105263,
+      "tau": 5.039845943450928,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 10,
+      "balanced_accuracy": 0.763157894736842,
+      "tau": 5.191653251647949,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 9,
+      "balanced_accuracy": 0.7368421052631579,
+      "tau": 5.3932294845581055,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 8,
+      "balanced_accuracy": 0.7105263157894737,
+      "tau": 5.685323476791382,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 7,
+      "balanced_accuracy": 0.6842105263157895,
+      "tau": 5.955350399017334,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 6,
+      "balanced_accuracy": 0.6578947368421053,
+      "tau": 6.065330982208252,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 5,
+      "balanced_accuracy": 0.631578947368421,
+      "tau": 6.928773880004883,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 4,
+      "balanced_accuracy": 0.6052631578947368,
+      "tau": 7.859147071838379,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 3,
+      "balanced_accuracy": 0.5789473684210527,
+      "tau": 8.198016166687012,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 2,
+      "balanced_accuracy": 0.5526315789473684,
+      "tau": 8.548422813415527,
+      "unanswerable_refused": 7
+    },
+    {
+      "answerable_kept": 1,
+      "balanced_accuracy": 0.5263157894736842,
+      "tau": 8.712674617767334,
+      "unanswerable_refused": 7
+    }
+  ],
+  "dev_sha256": "49a68049d58455d2de16752026da2e8f7997fe2e49ac9ddd58595e16edf14752",
+  "provenance": {
+    "config_hash": "44699a7c0371d6f5c285ff3ad34068de232b548aac682b0d534f81bd02e92dde",
+    "git_commit": "c63722d230dd5afc10954f7bd9d40ab6ae5be236"
+  },
+  "source": "eval/rag_dev.yaml",
+  "tau": 1.1499733328819275,
+  "unanswerable_refused": 6
+}
