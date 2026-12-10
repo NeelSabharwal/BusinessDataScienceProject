@@ -4,6 +4,13 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Open
 
+## Q15 — Freeze: run the one-time sealed test evaluation (blocks: M8)
+- **Context:** PR #5 (7B via Ollama, restart-safe sections) is merged. The preflight passes apart from this answer.
+- **What happens:** `FREEZE=1` runs quant → redteam → rag → classifier once each on the sealed 2025 split, `eval/rag_test.yaml`, the hard, outsider and red-team sets. A re-run needs a logged owner approval (AC8.1). Targets in SPEC §1 stay fixed.
+
+**Answer:** freeze (owner, 10 Dec 2026 22:09 UTC, in the project thread: "should be merged, you can start freeze").
+
+
 ## Q14 — For information: sealed test answers come from the 7B via Ollama, and sections can resume (blocks: nothing; no answer needed)
 - **Context:** you chose "Fix both, freeze Friday" on 10 Dec (decision card). As coded before, the laptop would have generated the sealed RAG and red-team answers with Qwen2.5-0.5B, and a WSL restart mid-section would have used up that section's one run.
 - **What changes:** `rag` and `redteam` run with `--backend ollama` (Qwen2.5-7B-Instruct, 4-bit, Ollama on the laptop CPU, the same settings as the dev 7B runs). Every model answer is saved as it is made; after a restart, run the same command with `--resume` and it carries on under the same logged run (not a re-run). Details in DECISIONS.md (10 Dec).
