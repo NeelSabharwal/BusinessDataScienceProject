@@ -43,12 +43,30 @@ def ollama_model_info(tag: str) -> dict:
     raise OllamaUnavailable(f"Local Ollama does not serve {tag!r}.")
 
 
-def make_ollama_generate(cfg: dict, tag: str | None = None) -> Callable[[str], str]:
-    """Create a greedy chat generator with the Ask system/context split."""
+def check_digest(tag: str, digest: str | None) -> None:
+    """Refuse an answer if the tag now points at other weights than the run pinned (e.g. a pull mid-run)."""
+    if digest is not None and ollama_model_info(tag)["digest"] != digest:
+        raise OllamaUnavailable(f"{tag!r} changed during the run (pinned digest {digest}).")
+
+
+def checked_answer(payload, model: str) -> str:
+    """Return a complete reply's text, or raise so that nothing is cached and the run stays unfinished."""
+    try:
+        content = payload["message"]["content"]
+        if payload.get("done") is False or not isinstance(content, str):
+            raise ValueError("Incomplete Ollama answer")
+    except (ValueError, KeyError, TypeError) as exc:
+        raise OllamaUnavailable(f"Local Ollama returned an incomplete answer for {model!r}.") from exc
+    return content.strip()
+
+
+def make_ollama_generate(cfg: dict, tag: str | None = None, *, digest: str | None = None) -> Callable[[str], str]:
+    """Create a greedy chat generator with the Ask system/context split, pinned to `digest` when given."""
     model = tag or cfg["llm"]["ollama_model"]
     options = ollama_settings(cfg)
 
     def generate(prompt: str) -> str:
+        check_digest(model, digest)
         response = requests.post(
             f"{OLLAMA_URL}/api/chat",
             json={"model": model, "messages": chat_messages(prompt), "stream": False, "options": options},
@@ -57,11 +75,10 @@ def make_ollama_generate(cfg: dict, tag: str | None = None) -> Callable[[str], s
         response.raise_for_status()
         try:
             payload = response.json()
-            content = payload["message"]["content"]
-            if payload.get("done") is False or not isinstance(content, str):
-                raise ValueError("Incomplete Ollama answer")
-        except (ValueError, KeyError, TypeError) as exc:
-            raise OllamaUnavailable(f"Local Ollama returned an incomplete answer for {model!r}.") from exc
-        return content.strip()
+        except ValueError as exc:
+            raise OllamaUnavailable(f"Local Ollama returned an invalid reply for {model!r}.") from exc
+        answer = checked_answer(payload, model)
+        check_digest(model, digest)
+        return answer
 
     return generate

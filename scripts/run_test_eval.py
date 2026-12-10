@@ -107,6 +107,25 @@ def _run_options(cfg: dict, args: argparse.Namespace, stored: dict | None = None
     return options
 
 
+def _fail_closed(args: argparse.Namespace, generate):
+    """Ask and closed-book scoring record generation errors in their rows and carry on.
+
+    For the sealed run a failed generation must instead leave the section unfinished (no result), so it can be
+    resumed: remember the first error, refuse every later call, and let main() refuse to publish.
+    """
+
+    def strict(prompt):
+        if args.generation_error is not None:
+            raise args.generation_error
+        try:
+            return generate(prompt)
+        except Exception as exc:
+            args.generation_error = exc
+            raise
+
+    return strict
+
+
 def _rag_pipeline(cfg: dict, run: dict, args: argparse.Namespace) -> tuple[ask.Pipeline, dict]:
     from tradelens import chunking, index, tool
 
@@ -124,28 +143,17 @@ def _rag_pipeline(cfg: dict, run: dict, args: argparse.Namespace) -> tuple[ask.P
     if backend == "ollama":
         model = cfg["llm"]["ollama_model"]
         settings = local_ollama.ollama_settings(cfg)
-        ollama_generate = args.cache.wrap(
-            lambda: local_ollama.make_ollama_generate(cfg), model=model, settings=settings
-        )
-
-        def generate(prompt):
-            # Ask and closed-book scoring record generation errors in their rows.
-            # Keep the run unfinished if the required Ollama generation failed.
-            if args.ollama_error is not None:
-                raise args.ollama_error
-            try:
-                return ollama_generate(prompt)
-            except Exception as exc:
-                args.ollama_error = exc
-                raise
-
+        digest = args.ollama_info["digest"]
+        factory = partial(local_ollama.make_ollama_generate, cfg, digest=digest)
+        generate = _fail_closed(args, args.cache.wrap(factory, model=model, settings=settings))
         generator.update(model=model, settings=settings)
         generator.update({key: args.ollama_info[key] for key in ("digest", "quantization_level", "parameter_size")})
     elif backend in ("cpu", "gpu"):
         model = cfg["llm"][f"{backend}_model"]
         settings = llm.generation_kwargs(cfg)
         device = "cuda" if backend == "gpu" else "cpu"
-        generate = args.cache.wrap(lambda: llm.make_generate(cfg, backend, device), model=model, settings=settings)
+        cached = args.cache.wrap(lambda: llm.make_generate(cfg, backend, device), model=model, settings=settings)
+        generate = _fail_closed(args, cached)
         generator.update(model=model, settings=settings)
     pipeline = ask.Pipeline(cfg, classify, retrieve, generate, tool=run_tool, correct=spelling.make_corrector(cfg))
     return pipeline, {
@@ -233,7 +241,7 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
         for tag, digest in args.options["ollama_digests"].items():
             if digest is not None:
                 generate = args.cache.wrap(
-                    partial(im.ollama_generate_fn, tag, cfg), model=tag, settings=ollama_settings
+                    partial(im.ollama_generate_fn, tag, cfg, digest=digest), model=tag, settings=ollama_settings
                 )
                 models[f"CMP B4 ollama:{tag}"] = im.PromptClassifier(generate, cfg).predict
             else:
@@ -387,7 +395,7 @@ def main() -> int:
     classifier.add_argument("--skip-prompt", action="store_true", help="Skip the zero-shot Qwen baselines")
     for command in (quant, rag, redteam, classifier):
         command.add_argument("--resume", action="store_true", help="Continue this section's logged, unfinished start")
-    parser.set_defaults(backend=None, ollama_error=None)
+    parser.set_defaults(backend=None, generation_error=None)
     args = parser.parse_args()
 
     cfg = load_config()
@@ -413,10 +421,11 @@ def main() -> int:
             header = testrun.run_header(run) | {"options": args.options}
             args.cache = answer_cache.AnswerCache(cache_path, header, require_existing=args.resume)
             payload = args.evaluate(cfg, run, args)
-            if args.ollama_error is not None:
-                raise local_ollama.OllamaUnavailable(
-                    "Ollama generation failed. Restart Ollama and continue with --resume."
-                ) from (args.ollama_error)
+            if args.generation_error is not None:
+                error = args.generation_error
+                if isinstance(error, local_ollama.OllamaUnavailable):
+                    raise local_ollama.OllamaUnavailable(f"{error} Fix Ollama and continue with --resume.") from error
+                raise RuntimeError("A generation failed; the section is unfinished. Continue with --resume.") from error
             run["answer_cache"] = {"path": _relative(cache_path), "hits": args.cache.hits, "misses": args.cache.misses}
             path = testrun.finish(cfg, run, payload)
     except local_ollama.OllamaUnavailable as exc:

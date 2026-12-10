@@ -594,3 +594,60 @@ def test_ollama_accepts_a_completed_empty_answer(monkeypatch):
 
     monkeypatch.setattr(requests, "post", lambda *args, **kwargs: _Response({"done": True, "message": {"content": ""}}))
     assert local_ollama.make_ollama_generate(CFG)("question") == ""
+
+
+# ---------- second adversarial review (10 Dec): pinned digest, fail-closed generation ----------
+
+
+def test_ollama_answer_is_refused_when_the_tag_changes_weights_mid_run(monkeypatch):
+    import requests
+
+    from tradelens import local_ollama
+
+    digests = iter(["pinned", "repulled"])
+    monkeypatch.setattr(local_ollama, "ollama_model_info", lambda tag: {"digest": next(digests)})
+    monkeypatch.setattr(
+        requests, "post", lambda url, json, timeout: _Response({"done": True, "message": {"content": "a"}})
+    )
+    generate = local_ollama.make_ollama_generate(CFG, digest="pinned")
+    with pytest.raises(local_ollama.OllamaUnavailable, match="changed"):
+        generate("p")  # checked before and after the request: the second check sees the new weights
+
+
+def test_classifier_ollama_adapter_refuses_incomplete_replies_and_changed_weights(monkeypatch):
+    import requests
+
+    from tradelens import intent_models as im
+    from tradelens import local_ollama
+
+    monkeypatch.setattr(local_ollama, "ollama_model_info", lambda tag: {"digest": "pinned"})
+    monkeypatch.setattr(
+        requests, "post", lambda url, json, timeout: _Response({"done": False, "message": {"content": "momentum"}})
+    )
+    with pytest.raises(local_ollama.OllamaUnavailable):
+        im.ollama_generate_fn("qwen2.5:7b-instruct", CFG, digest="pinned")("p")
+    monkeypatch.setattr(local_ollama, "ollama_model_info", lambda tag: {"digest": "other"})
+    with pytest.raises(local_ollama.OllamaUnavailable, match="changed"):
+        im.ollama_generate_fn("qwen2.5:7b-instruct", CFG, digest="pinned")("p")
+
+
+def test_cpu_generation_failure_leaves_the_section_unfinished():
+    """Ask/closed-book swallow generator errors per row; the runner must still refuse to publish."""
+    from argparse import Namespace
+
+    sys.path.insert(0, str(REPO / "scripts"))
+    import run_test_eval
+
+    args = Namespace(generation_error=None)
+    calls = []
+
+    def broken(prompt):
+        calls.append(prompt)
+        raise RuntimeError("model failed to load")
+
+    strict = run_test_eval._fail_closed(args, broken)
+    with pytest.raises(RuntimeError):
+        strict("a")
+    with pytest.raises(RuntimeError):
+        strict("b")  # later calls are refused without generating
+    assert calls == ["a"] and isinstance(args.generation_error, RuntimeError)
