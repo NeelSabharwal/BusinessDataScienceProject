@@ -322,10 +322,10 @@ def test_config_names_the_ollama_generation_model():
 def test_ollama_model_info_records_digest_and_quantisation(monkeypatch):
     import requests
 
-    from tradelens import llm
+    from tradelens import local_ollama
 
     monkeypatch.setattr(requests, "get", lambda url, timeout: _Response(TAGS))
-    info = llm.ollama_model_info("qwen2.5:7b-instruct")
+    info = local_ollama.ollama_model_info("qwen2.5:7b-instruct")
     assert info["tag"] == "qwen2.5:7b-instruct"
     assert info["digest"] == TAGS["models"][0]["digest"]
     assert info["quantization_level"] == "Q4_K_M" and info["parameter_size"] == "7.6B"
@@ -335,7 +335,7 @@ def test_ollama_model_info_records_digest_and_quantisation(monkeypatch):
 def test_ollama_model_info_fails_loudly(failure, monkeypatch):
     import requests
 
-    from tradelens import llm
+    from tradelens import local_ollama
 
     def get(url, timeout):
         if failure == "unreachable":
@@ -343,14 +343,14 @@ def test_ollama_model_info_fails_loudly(failure, monkeypatch):
         return _Response({"models": [{"name": "qwen2.5:3b-instruct", "digest": "x", "details": {}}]})
 
     monkeypatch.setattr(requests, "get", get)
-    with pytest.raises(llm.OllamaUnavailable):
-        llm.ollama_model_info("qwen2.5:7b-instruct")
+    with pytest.raises(local_ollama.OllamaUnavailable):
+        local_ollama.ollama_model_info("qwen2.5:7b-instruct")
 
 
 def test_ollama_generate_is_greedy_chat_with_the_ask_prompt_split(monkeypatch):
     import requests
 
-    from tradelens import llm
+    from tradelens import llm, local_ollama
 
     calls = []
 
@@ -359,7 +359,7 @@ def test_ollama_generate_is_greedy_chat_with_the_ask_prompt_split(monkeypatch):
         return _Response({"message": {"content": "  an answer  "}})
 
     monkeypatch.setattr(requests, "post", post)
-    generate = llm.make_ollama_generate(CFG)
+    generate = local_ollama.make_ollama_generate(CFG)
     prompt = "Rules here.\n\nContext:\n[chunk] text\n\nQuestion: q"
     assert generate(prompt) == "an answer"
     url, body = calls[0]
@@ -369,14 +369,14 @@ def test_ollama_generate_is_greedy_chat_with_the_ask_prompt_split(monkeypatch):
     options = body["options"]
     assert options["temperature"] == 0 and options["top_k"] == 1 and options["seed"] == 42
     assert options["num_predict"] == CFG["llm"]["max_new_tokens"]
-    assert options == llm.ollama_settings(CFG)
+    assert options == local_ollama.ollama_settings(CFG)
 
 
 def test_ollama_settings_match_the_recorded_dev_7b_runs():
     """Dev closed-book and llm_compare runs used num_ctx 4096; the test run must use the same settings."""
-    from tradelens import llm
+    from tradelens import local_ollama
 
-    settings = llm.ollama_settings(CFG)
+    settings = local_ollama.ollama_settings(CFG)
     assert settings["num_ctx"] == 4096
 
 
@@ -385,13 +385,13 @@ def test_run_test_eval_refuses_before_logging_when_ollama_is_missing(monkeypatch
     sys.path.insert(0, str(REPO / "scripts"))
     import run_test_eval
 
-    from tradelens import llm, testrun
+    from tradelens import local_ollama, testrun
 
     def forbidden(*args, **kwargs):
         raise AssertionError("nothing may be logged or read when the generation backend is unavailable")
 
     def unavailable(tag, *args, **kwargs):
-        raise llm.OllamaUnavailable(f"{tag} is not served by Ollama")
+        raise local_ollama.OllamaUnavailable(f"{tag} is not served by Ollama")
 
     monkeypatch.setenv("FREEZE", "1")
     monkeypatch.setattr(testrun, "require_freeze_answer", lambda **kwargs: None)
@@ -400,7 +400,7 @@ def test_run_test_eval_refuses_before_logging_when_ollama_is_missing(monkeypatch
     monkeypatch.setattr(run_test_eval, "_quant_cards", lambda cfg: None)
     monkeypatch.setattr(run_test_eval, "_rag", forbidden)
     monkeypatch.setattr(run_test_eval, "_redteam", forbidden)
-    monkeypatch.setattr(llm, "ollama_model_info", unavailable)
+    monkeypatch.setattr(local_ollama, "ollama_model_info", unavailable)
     for name in ("rag", "redteam"):
         monkeypatch.setattr(sys, "argv", ["run_test_eval.py", name, "--backend", "ollama"])
         assert run_test_eval.main() == 2

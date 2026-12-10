@@ -31,12 +31,51 @@ def require_freeze_answer(*, root: Path = _REPO_ROOT) -> None:
 
 
 def read_log(path: Path) -> list[dict]:
-    """Read the recorded run starts, or return an empty ledger if absent."""
+    """Read the recorded run events, or return an empty ledger if absent."""
     try:
         with path.open(encoding="utf-8") as file:
             return [json.loads(line) for line in file if line.strip()]
     except FileNotFoundError:
         return []
+
+
+def _starts(entries: list[dict], name: str) -> list[dict]:
+    return [entry for entry in entries if entry["name"] == name and entry.get("event", "start") == "start"]
+
+
+def latest_start(entries: list[dict], name: str) -> dict | None:
+    starts = _starts(entries, name)
+    return starts[-1] if starts else None
+
+
+def run_header(run: dict) -> dict:
+    return {key: run[key] for key in ("name", "timestamp", "config_hash", "git_commit")}
+
+
+def cache_path(cfg: dict, run: dict, *, root: Path = _REPO_ROOT) -> Path:
+    return root / cfg["eval"]["cache_dir"] / f"{run['name']}_{run['timestamp']}.jsonl"
+
+
+def _append_event(log: Path, entry: dict) -> None:
+    log.parent.mkdir(parents=True, exist_ok=True)
+    # Publish a complete ledger so a restart cannot leave a partial event.
+    with TemporaryDirectory(dir=log.parent) as temp_dir:
+        staged = Path(temp_dir) / log.name
+        with staged.open("wb") as file:
+            if log.exists():
+                previous = log.read_bytes()
+                file.write(previous)
+                if previous and not previous.endswith(b"\n"):
+                    file.write(b"\n")
+            file.write((json.dumps(entry, sort_keys=True) + "\n").encode("utf-8"))
+            file.flush()
+            os.fsync(file.fileno())
+        staged.replace(log)
+    fd = os.open(log.parent, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 @contextmanager
@@ -50,13 +89,21 @@ def lock(*, root: Path = _REPO_ROOT) -> Iterator[None]:
         os.close(fd)
 
 
-def start(cfg: dict, name: str, *, root: Path = _REPO_ROOT) -> dict:
-    """Check the evaluation config, freeze flag, and approvals, then log the run."""
+def _require_run_config(cfg: dict, name: str) -> None:
     if cfg["eval"] != load_config()["eval"]:
         raise RerunRefused("The eval config must match the shipped config.")
     guard.require_frozen(f"Test run {name!r}")
+
+
+def _seeds(cfg: dict) -> list[int]:
+    return list(cfg.get("project", {}).get("seeds", cfg.get("seeds", [42, 43, 44])))
+
+
+def start(cfg: dict, name: str, *, root: Path = _REPO_ROOT) -> dict:
+    """Check the evaluation config, freeze flag, and approvals, then log the run."""
+    _require_run_config(cfg, name)
     log = root / cfg["eval"]["test_run_log"]
-    previous = [entry for entry in read_log(log) if entry["name"] == name]
+    previous = _starts(read_log(log), name)
     n_prev = len(previous)
     if n_prev:
         approval = re.compile(rf"^\s*(?:[-*+]\s+)?Re-run approved: {re.escape(name)} \(owner, reason: \s*\S.*\)\s*$")
@@ -80,21 +127,47 @@ def start(cfg: dict, name: str, *, root: Path = _REPO_ROOT) -> dict:
         or (results_dir / f"{name}_{timestamp.strftime(_TIMESTAMP)}.json").exists()
     ):
         timestamp += timedelta(seconds=1)
-    seeds = cfg.get("project", {}).get("seeds", cfg.get("seeds", [42, 43, 44]))
     run = {
         "name": name,
         "timestamp": timestamp.strftime(_TIMESTAMP),
         "config_hash": config_hash(cfg),
         "git_commit": git_commit(),
-        "seeds": list(seeds),
+        "seeds": _seeds(cfg),
     }
     # Log the start, not the finish: a run that crashes after seeing test data still counts as a run (AC8.1).
-    entry = {key: run[key] for key in ("name", "timestamp", "config_hash", "git_commit")}
+    entry = run_header(run)
     entry["path"] = str((results_dir / f"{name}_{run['timestamp']}.json").relative_to(root, walk_up=True))
-    log.parent.mkdir(parents=True, exist_ok=True)
-    with log.open("a", encoding="utf-8") as file:
-        file.write(json.dumps(entry, sort_keys=True) + "\n")
+    _append_event(log, entry)
     return run
+
+
+def resume(cfg: dict, name: str, *, root: Path = _REPO_ROOT) -> dict:
+    """Continue the latest unfinished start for this config and commit."""
+    from tradelens.answer_cache import AnswerCache
+
+    _require_run_config(cfg, name)
+    log = root / cfg["eval"]["test_run_log"]
+    entries = read_log(log)
+    entry = latest_start(entries, name)
+    if entry is None:
+        raise RerunRefused(f"Test run {name!r} has no logged start to resume.")
+    if (root / entry["path"]).exists():
+        raise RerunRefused(f"Test run {name!r} is already finished.")
+    if entry["config_hash"] != config_hash(cfg):
+        raise RerunRefused(f"Test run {name!r} was started with a different config.")
+    if entry["git_commit"] != git_commit():
+        raise RerunRefused(f"Test run {name!r} was started at a different commit.")
+    header = run_header(entry)
+    path = cache_path(cfg, header, root=root)
+    cached_answers = AnswerCache(path, header).size if path.exists() else 0
+    history = [
+        {"resumed_at": event["resumed_at"], "cached_answers": event["cached_answers"]}
+        for event in entries
+        if event.get("event") == "resumed" and event["name"] == name and event["timestamp"] == entry["timestamp"]
+    ]
+    current = {"resumed_at": datetime.now(UTC).strftime(_TIMESTAMP), "cached_answers": cached_answers}
+    _append_event(log, {"event": "resumed", "name": name, "timestamp": entry["timestamp"], **current})
+    return {**header, "seeds": _seeds(cfg), "resumed": [*history, current]}
 
 
 def finish(cfg: dict, run: dict, payload: dict, *, root: Path = _REPO_ROOT) -> Path:

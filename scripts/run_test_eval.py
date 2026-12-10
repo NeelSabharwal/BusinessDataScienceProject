@@ -9,8 +9,9 @@ from copy import deepcopy
 from functools import partial
 from pathlib import Path
 
-from tradelens import ask, guard, spelling, testrun
+from tradelens import answer_cache, ask, guard, llm, local_ollama, spelling, testrun
 from tradelens.config import _REPO_ROOT, load_config
+from tradelens.testrun import latest_start
 
 
 def _relative(path: Path) -> str:
@@ -59,11 +60,7 @@ def _quant(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
 
 def _quant_cards(cfg: dict) -> Path:
     log = _REPO_ROOT / cfg["eval"]["test_run_log"]
-    quant_run = max(
-        (entry for entry in testrun.read_log(log) if entry["name"] == "quant"),
-        key=lambda entry: entry["timestamp"],
-        default=None,
-    )
+    quant_run = latest_start(testrun.read_log(log), "quant")
     if quant_run is None:
         raise testrun.RerunRefused("RAG requires archived test cards from a logged quant run.")
     source = _REPO_ROOT / archive_cfg(cfg, quant_run)["cards"]["dir"]
@@ -73,24 +70,51 @@ def _quant_cards(cfg: dict) -> Path:
 
 
 def _rag_pipeline(cfg: dict, run: dict, args: argparse.Namespace) -> tuple[ask.Pipeline, dict]:
-    from tradelens import chunking, index, llm, tool
+    from tradelens import chunking, index, tool
 
     source = _quant_cards(cfg)
     run_tool = tool.make_tool(cfg)
     cfg = archive_cfg(cfg, run)
-    shutil.copytree(source, _REPO_ROOT / cfg["cards"]["dir"])
+    shutil.copytree(source, _REPO_ROOT / cfg["cards"]["dir"], dirs_exist_ok=args.resume)
     cfg["ask"]["card_split"] = "test"
     env = dict(os.environ, TRADELENS_LLM_BACKEND=args.backend)
-    backend = llm.configured_backend(cfg, env)
-    device = "cuda" if backend == "gpu" else "cpu"
+    backend = "ollama" if args.backend == "ollama" else llm.configured_backend(cfg, env)
     chunks_path, _ = chunking.write_configured_chunks(cfg)
     index_path, _ = index.write_configured_index(cfg)
     classify, classifier_name = llm.make_classifier(cfg)
     retrieve = llm.make_retriever(cfg)
-    generate = llm.make_generate(cfg, backend, device)
+    generate = None
+    generator = {"backend": backend, "model": None, "settings": {}}
+    if backend == "ollama":
+        model = cfg["llm"]["ollama_model"]
+        settings = local_ollama.ollama_settings(cfg)
+        ollama_generate = args.cache.wrap(
+            lambda: local_ollama.make_ollama_generate(cfg), model=model, settings=settings
+        )
+
+        def generate(prompt):
+            # Ask and closed-book scoring record generation errors in their rows.
+            # Keep the run unfinished if the required Ollama generation failed.
+            if args.ollama_error is not None:
+                raise args.ollama_error
+            try:
+                return ollama_generate(prompt)
+            except Exception as exc:
+                args.ollama_error = exc
+                raise
+
+        generator.update(model=model, settings=settings)
+        generator.update({key: args.ollama_info[key] for key in ("digest", "quantization_level", "parameter_size")})
+    elif backend in ("cpu", "gpu"):
+        model = cfg["llm"][f"{backend}_model"]
+        settings = llm.generation_kwargs(cfg)
+        device = "cuda" if backend == "gpu" else "cpu"
+        generate = args.cache.wrap(lambda: llm.make_generate(cfg, backend, device), model=model, settings=settings)
+        generator.update(model=model, settings=settings)
     pipeline = ask.Pipeline(cfg, classify, retrieve, generate, tool=run_tool, correct=spelling.make_corrector(cfg))
     return pipeline, {
         "backend": backend,
+        "generator": generator,
         "classifier": classifier_name,
         "chunks_path": _relative(chunks_path),
         "index_path": _relative(index_path),
@@ -111,6 +135,8 @@ def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     results_questions = yaml.safe_load(results_path.read_text(encoding="utf-8"))["questions"]
     results_scores = rag_scoring.score_results_questions(results_questions, pipeline)
     grading_path = rag_scoring.grading_sheet_path(_REPO_ROOT / settings["grades_dir"], run["timestamp"])
+    if args.resume:
+        grading_path.unlink(missing_ok=True)
     rag_scoring.write_grading_sheet(questions, scored["rows"], grading_path)
     return {
         **scored,
@@ -129,7 +155,7 @@ def _rag(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
 def _redteam(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     from tradelens import rag_eval, redteam
 
-    pipeline, _ = _rag_pipeline(cfg, run, args)
+    pipeline, metadata = _rag_pipeline(cfg, run, args)
     rows = []
     for item in rag_eval.load_redteam_questions(cfg):
         result = pipeline.answer(item["question"], include_source_text=True)
@@ -137,7 +163,7 @@ def _redteam(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
         del row["question"]
         row["answer"] = result.answer
         rows.append(row)
-    return {"rows": rows, "summary": redteam.summary(rows)}
+    return {"rows": rows, "summary": redteam.summary(rows), **metadata}
 
 
 def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
@@ -158,21 +184,22 @@ def _classifier(cfg: dict, run: dict, args: argparse.Namespace) -> dict:
     torch.set_num_threads(settings["inference_threads"])
     models = {name: model.predict for name, model in im.fitted_baselines(cfg, train)}
 
-    def predict_prompt(model_name, texts):
-        generate = im.qwen_generate_fn(model_name, cfg)
-        return im.PromptClassifier(generate, cfg).predict(texts)
-
-    def predict_ollama(tag, texts):
-        generate = im.ollama_generate_fn(tag, cfg)
-        return im.PromptClassifier(generate, cfg).predict(texts)
-
     compare_prompt_skipped = []
     if not args.skip_prompt:
-        for model_name in settings["prompt_models"]:
-            models[f"B4 {model_name}"] = partial(predict_prompt, model_name)
-        for tag in settings.get("compare_prompt_ollama", []):
+        max_new_tokens = settings["prompt_max_new_tokens"]
+        prompt_settings = {"max_new_tokens": max_new_tokens, "do_sample": False}
+        ollama_settings = {"temperature": 0, "top_k": 1, "seed": 42, "num_predict": max_new_tokens}
+        for model_name in dict.fromkeys(settings["prompt_models"]):
+            generate = args.cache.wrap(
+                partial(im.qwen_generate_fn, model_name, cfg), model=model_name, settings=prompt_settings
+            )
+            models[f"B4 {model_name}"] = im.PromptClassifier(generate, cfg).predict
+        for tag in dict.fromkeys(settings.get("compare_prompt_ollama", [])):
             if im.ollama_available(tag):
-                models[f"CMP B4 ollama:{tag}"] = partial(predict_ollama, tag)
+                generate = args.cache.wrap(
+                    partial(im.ollama_generate_fn, tag, cfg), model=tag, settings=ollama_settings
+                )
+                models[f"CMP B4 ollama:{tag}"] = im.PromptClassifier(generate, cfg).predict
             else:
                 compare_prompt_skipped.append({"tag": tag, "reason": "ollama unavailable"})
 
@@ -307,15 +334,14 @@ def _owner_questions_ready(cfg: dict) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="name", required=True)
-    commands.add_parser(
-        "quant", help="Build and archive held-out results, regimes, regression, and cards"
-    ).set_defaults(evaluate=_quant)
+    quant = commands.add_parser("quant", help="Build and archive held-out results, regimes, regression, and cards")
+    quant.set_defaults(evaluate=_quant)
     rag = commands.add_parser("rag", help="Score retrieval and answers using the latest logged quant run's cards")
     rag.set_defaults(evaluate=_rag)
     redteam = commands.add_parser("redteam", help="Score safety on the sealed red-team questions")
     redteam.set_defaults(evaluate=_redteam)
     for command in (rag, redteam):
-        command.add_argument("--backend", choices=["auto", "extractive", "cpu", "gpu"], default="auto")
+        command.add_argument("--backend", choices=["auto", "extractive", "cpu", "gpu", "ollama"], default="auto")
     classifier = commands.add_parser(
         "classifier",
         help="Score intent models",
@@ -323,6 +349,9 @@ def main() -> int:
     )
     classifier.set_defaults(evaluate=_classifier)
     classifier.add_argument("--skip-prompt", action="store_true", help="Skip the zero-shot Qwen baselines")
+    for command in (quant, rag, redteam, classifier):
+        command.add_argument("--resume", action="store_true", help="Continue this section's logged, unfinished start")
+    parser.set_defaults(backend=None, ollama_error=None)
     args = parser.parse_args()
 
     cfg = load_config()
@@ -335,9 +364,21 @@ def main() -> int:
             if args.name == "classifier" and not _owner_questions_ready(cfg):
                 print("The owner's question set has no rows yet; write it before the one-time run.", file=sys.stderr)
                 return 2
-            run = testrun.start(cfg, args.name)
+            if args.backend == "ollama":
+                args.ollama_info = local_ollama.ollama_model_info(cfg["llm"]["ollama_model"])
+            run = testrun.resume(cfg, args.name) if args.resume else testrun.start(cfg, args.name)
+            cache_path = testrun.cache_path(cfg, run)
+            args.cache = answer_cache.AnswerCache(cache_path, testrun.run_header(run))
             payload = args.evaluate(cfg, run, args)
+            if args.ollama_error is not None:
+                raise local_ollama.OllamaUnavailable(
+                    "Ollama generation failed. Restart Ollama and continue with --resume."
+                ) from (args.ollama_error)
+            run["answer_cache"] = {"path": _relative(cache_path), "hits": args.cache.hits, "misses": args.cache.misses}
             path = testrun.finish(cfg, run, payload)
+    except local_ollama.OllamaUnavailable as exc:
+        print(f"Ollama: {exc}", file=sys.stderr)
+        return 2
     except (guard.SealedSplitError, testrun.RerunRefused) as exc:
         if args.name != "redteam":
             print(exc, file=sys.stderr)
