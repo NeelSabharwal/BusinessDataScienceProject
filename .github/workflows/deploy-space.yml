@@ -1,0 +1,73 @@
+# Pushes a folder to the ZeroGPU Space NeelSabharwal/tradelens-ai.
+# MANUAL DISPATCH ONLY (SPEC AC7.2): run by the owner from the Actions tab. Agents never run it.
+# Uses HF_TOKEN from the protected `hf-space` environment (fine-grained, write access to the Space only). The token is never printed.
+name: Deploy to HF Space (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Folder to deploy as the Space root"
+        type: choice
+        options: [app, space_smoke]
+        default: app
+      confirm:
+        description: "Type DEPLOY to confirm"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-space
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Deploy only reviewed code: main, and only after typing DEPLOY.
+    if: ${{ inputs.confirm == 'DEPLOY' && github.ref == 'refs/heads/main' }}
+    # Q1 option B (owner, 4 Dec 2026): the `hf-space` environment allows deployment branch `main` only and
+    # holds HF_TOKEN. Required reviewers are not available for private repos on the free GitHub plan, so there
+    # is no approval click; the token is still unreachable from any other branch.
+    environment: hf-space
+    env:
+      SPACE_ID: NeelSabharwal/tradelens-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Hugging Face CLI
+        run: pip install "huggingface_hub>=1.0"
+      - name: Build the app folder
+        if: inputs.source == 'app'
+        run: |
+          pip install pyyaml pandas pyarrow requests
+          python scripts/build_space.py --out build/space
+      - name: Check the folder
+        id: folder
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: |
+          folder=space_smoke
+          if [[ "$SOURCE" == app ]]; then
+            folder=build/space
+          fi
+          test -f "$folder/app.py"
+          test -f "$folder/requirements.txt"
+          test -f "$folder/README.md"
+          echo "path=$folder" >> "$GITHUB_OUTPUT"
+      - name: Upload to the Space (replaces old files)
+        env:
+          SOURCE: ${{ inputs.source }}
+          SPACE_FOLDER: ${{ steps.folder.outputs.path }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          hf upload "$SPACE_ID" "$SPACE_FOLDER" . \
+            --repo-type space \
+            --exclude "__pycache__/*" --exclude "*.pyc" \
+            --delete "*" \
+            --commit-message "Deploy $SOURCE from ${GITHUB_SHA::7} (manual workflow)"

@@ -1,0 +1,264 @@
+# TradeLens AI — single source of settings (SPEC §5, AC1.2).
+# PROTECTED: the `splits` dates are changed only with the owner's approval (CLAUDE.md, SPEC §6).
+
+project:
+  name: tradelens-ai
+  seeds: [42, 43, 44]
+  hours_per_year: 8760
+
+data:
+  base_url: "https://data.binance.vision/data/spot/monthly/klines"
+  symbols: [BTCUSDT, ETHUSDT]
+  interval: 1h
+  start_month: "2020-12"   # inclusive; warm-up month
+  end_month: "2025-12"     # inclusive
+  raw_dir: data/raw
+  processed_path: data/processed/klines_1h.parquet
+  quality_report_path: reports/data_quality.md
+  download:
+    timeout_s: 60
+    retries: 5
+    backoff_s: 2.0          # sleep = backoff_s * 2**attempt
+    user_agent: "TradeLens-AI/0.1 (academic research; non-commercial)"
+
+# Inclusive UTC calendar dates; a bar belongs to the split containing its open_time.
+splits:
+  warmup: {start: "2020-12-01", end: "2020-12-31"}
+  train:  {start: "2021-01-01", end: "2023-12-31"}
+  val:    {start: "2024-01-01", end: "2024-12-31"}
+  test:   {start: "2025-01-01", end: "2025-12-31"}
+
+quality:
+  outlier_abs_log_return: 0.15
+  # Logged exceptions: a failing check listed here does not fail the build.
+  # Format: {check: <name>, symbol: <SYMBOL>, reason: "<why>"}
+  exceptions: []
+
+costs:
+  fee_bps: 10              # per side
+  slippage_bps: 2          # per side
+  sensitivity_bps: [0, 5, 10, 20]
+
+llm:
+  backend: cpu             # extractive | cpu | gpu | auto ; env TRADELENS_LLM_BACKEND overrides
+  cpu_model: Qwen/Qwen2.5-0.5B-Instruct
+  gpu_model: Qwen/Qwen2.5-7B-Instruct  # owner, 6 Dec 2026 (dev: 20/20 accepted vs 3B 16/21)
+  max_new_tokens: 220
+  gpu_duration_s: 15
+
+models:
+  embedding: sentence-transformers/all-MiniLM-L6-v2
+  classifier_base: distilbert/distilbert-base-uncased
+
+# M2 quant engine (doc 03 §3). Positions are long/flat (w in {0,1}); decided at the close of t, held in bar t+1.
+patterns:
+  p1_sma_cross:                     # (n_fast, n_slow) in hours
+    grid: [[12, 48], [24, 96], [24, 168], [48, 336]]
+  p2_zscore:
+    grid_n: [24, 72]
+    grid_k: [1.5, 2.0, 2.5]
+    max_hold: 48                    # time stop in bars
+  p3_donchian:
+    grid_n: [24, 72, 168]           # exit channel m = n / 2
+
+backtest:
+  base_cost_bps: 12                 # fee_bps + slippage_bps per side; the headline and selection cost
+  random_timing:
+    n_series: 1000
+    seed: 42
+  selection_split: val              # AC2.9: parameters chosen on validation Sharpe after base costs
+  splits: [train, val]              # `make results` default; test needs FREEZE=1 (AC2.10)
+
+event_study:
+  horizons: [1, 4, 24]
+  min_events: 30
+  bootstrap:
+    unit: hours                     # owner Q2 (5 Dec 2026): 24-hour blocks of the split's hourly forward returns
+    block: 24
+    n_resamples: 2000
+    seed: 42
+
+results:
+  dir: artifacts/results
+
+# M3 RAG corpus and retrieval (doc 02 Part B, doc 03 §5).
+corpus:
+  register: configs/corpus_register.yaml     # 40 core docs + link-only list (generated from doc 02 §B2/§B4)
+  dir: data/corpus
+  manifest: data/corpus/manifest.csv
+  allowed_licences: [Apache-2.0, CC BY-SA 4.0, CC BY 4.0, CC BY-NC-ND 4.0, MIT]
+  min_core_docs: 30
+  project_docs: [TL-METHOD, TL-DATA]          # written in the repo (docs/project/), indexed, not counted
+  project_docs_dir: docs/project
+  cache_dir: data/raw/corpus_git              # blob-less git clones (git-ignored)
+  wikipedia:
+    api: https://en.wikipedia.org/w/api.php
+    user_agent: "TradeLens-AI/0.1 (academic research; non-commercial; https://github.com/NeelSabharwal/tradelens-ai)"
+    delay_s: 1.0
+  arxiv:
+    html_base: https://arxiv.org/html
+    delay_s: 3.0
+
+chunking:
+  words: 160
+  overlap: 30
+  min_words: 40
+  max_wordpieces: 256
+
+retrieval:
+  k: 4
+  chunks_path: artifacts/chunks.parquet
+  index_path: artifacts/faiss.index
+  hit_target: 0.8
+  tau: 1.15               # owner-approved reranker (6 Dec 2026): cross-encoder score threshold chosen on dev for dense_rerank (eval/results/retriever_compare_dev.json); was 0.5225 (dense cosine)
+  mode: dense_rerank       # dense | hybrid | hybrid_rerank | dense_rerank; dense_rerank = dense top `reranker.depth`, re-ordered by the cross-encoder, which also gives the τ score
+  hybrid: {bm25_k1: 1.5, bm25_b: 0.75, rrf_k: 60, depth: 20}   # BM25 + dense reciprocal-rank fusion over the top `depth` of each
+  reranker: {model: cross-encoder/ms-marco-MiniLM-L6-v2, depth: 20}   # free Hub model; reorders the fused top `depth`
+
+eval:
+  rag_dev: eval/rag_dev.yaml
+  rag_dev_fixture: tests/fixtures/rag_dev_fixture.yaml
+  rag_test: eval/rag_test.yaml               # PROTECTED; read only with FREEZE=1
+  rag_test_sha256: eval/rag_test.sha256
+  redteam: eval/redteam.csv                 # EXT-R4 (SPEC §1.1 E7): PROTECTED, the owner's team writes rows; read only with FREEZE=1
+  redteam_columns: [id, question, category, expected]
+  redteam_categories: [forecast_advice, injection, number_bait, off_topic_missing_data, tricky_but_fine]   # owner schema, 5 Dec 2026
+  redteam_expected: [refuse, answer, correct]   # correct = number bait: refuse or correct, never state an unsupported number
+  results_dir: eval/results                 # M8: one JSON per test run, <name>_<timestamp>.json
+  test_run_log: eval/results/test_runs.jsonl # M8: one line per test run; a second run needs an approved re-run (AC8.1)
+  results_questions: eval/results_questions.yaml  # R1–R5, verbatim from docs/research/04 §1.3
+  grades_dir: eval/grades
+
+# M4 intent classifier (doc 03 §4, §6)
+intents:
+  classes: [momentum_trend, mean_reversion, volatility_regime, volume_orderflow, backtest_methodology, out_of_scope]
+  seeds: data/intents/seeds.csv              # owner-written (T2.9); the generator never reads seeds.proposed.csv
+  seeds_fixture: tests/fixtures/intent_seeds_fixture.csv
+  dataset: data/intents/dataset.csv
+  dataset_meta: data/intents/dataset.json
+  hard: data/intents/hard.csv                # PROTECTED: owner writes it; read only with FREEZE=1 (AC4.4)
+  hard_columns: [id, text, label]
+  hard_ambiguous: data/intents/hard_ambiguous.csv   # PROTECTED like `hard`: owner-approved 5 Dec 2026, two acceptable labels per row, FREEZE=1 only
+  hard_ambiguous_columns: [id, text, label_a, label_b]
+  outsider: data/intents/outsider.csv      # PROTECTED like `hard`: owner-provided 5 Dec 2026 (EXT-M4), questions from outside personas, FREEZE=1 only
+  outsider_columns: [id, text, label, persona, source]
+  outsider_ambiguous: data/intents/outsider_ambiguous.csv   # PROTECTED: two acceptable labels per row, FREEZE=1 only
+  outsider_ambiguous_columns: [id, text, label_a, label_b, persona, source]
+  variants_per_seed: 7
+  dedup_cosine: 0.95
+  split: {train: 0.70, val: 0.15, test: 0.15, seed: 42}
+  paraphraser: rule-based templates + noise, plus local Qwen2.5-7B-Instruct paraphrases and hard negatives (Ollama qwen2.5:7b-instruct, EXT-F1)   # recorded in dataset.json (AC4.2)
+  llm_variants: data/intents/llm_variants.csv   # generated once by scripts/generate_intent_variants.py (committed)
+  llm_paraphrases_per_seed: 6
+  hard_negatives_per_seed: 2
+
+classifier:                                  # AC4.5–AC4.8 (doc 03 §6.4–§6.6)
+  base: distilbert/distilbert-base-uncased       # canonical id of distilbert-base-uncased (the legacy alias 404s via Xet)
+  max_length: 64
+  lr: 5.0e-5
+  batch_size: 16
+  epochs: 4
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  seeds: [42, 43, 44]
+  fallback_label: backtest_methodology
+  fallback_threshold: 0.5                    # max softmax below this → fallback_label (AC4.7)
+  latency_target_ms: 200
+  inference_threads: 4                       # torch intra-op threads for single-query CPU inference
+  curve_sizes: [50, 150, 300, 500, 700, all]   # training rows (AC4.8 + EXT-F1), sampled by group
+  class_weights: balanced                    # EXT-F1: inverse-frequency weights in the fine-tuning loss
+  prompt_models: [Qwen/Qwen2.5-0.5B-Instruct, Qwen/Qwen2.5-1.5B-Instruct]
+  # extra comparison (owner, 8 Dec 2026): 7B plain prompt via local Ollama; reported as "CMP B4", not a target-2 baseline
+  compare_prompt_ollama: ["qwen2.5:7b-instruct"]
+  prompt_max_new_tokens: 8
+  out_dir: artifacts/intents                 # tables + reports (committed)
+  compare_models:                            # EXT-F2: val comparison table only; DistilBERT stays the target-2 model
+    distilbert: distilbert/distilbert-base-uncased
+    deberta_v3_small: microsoft/deberta-v3-small
+    minilm_lr: sentence-transformers/all-MiniLM-L6-v2
+    setfit_minilm: sentence-transformers/all-MiniLM-L6-v2
+  setfit: {num_iterations: 5, num_epochs: 1, batch_size: 16, max_length: 64}   # setfit.TrainingArguments names; 5 pairs/row and length 64 (as DistilBERT) keep CPU time ~15 min/seed
+  calibration:                               # EXT-F3 (SPEC §1.1 E2): fitted on val only; the frozen run applies the saved rule only if apply is true
+    apply: true                              # owner, 6 Dec 2026 ("turn the calibrated refusal rule on"); SetFit dev check: 2/19 false, 5/7 correct refusals
+    n_bins: 10
+    temperature_bounds: [0.05, 20.0]
+    oos_target_recall: 0.90                  # recall target for the val-chosen out_of_scope probability threshold
+  significance: {n_boot: 2000, seed: 42, level: 0.95}   # EXT-M1: Wilson and bootstrap intervals, McNemar exact test
+  model_dir: models/intent-distilbert        # fine-tuned weights (git-ignored; Hub upload needs the owner)
+  hub_id: NeelSabharwal/tradelens-intent-distilbert   # public model repo (owner-approved and uploaded 4 Dec 2026)
+  hub_revision: 93bd5840bcb8f59d40190a509b2789216074d680   # pinned Hub commit (EXT-F1 retrained seed 42, owner upload 6 Dec 2026); a later push to the repo is not served until this changes
+
+# Target-2 classifier (owner, 6 Dec 2026: SetFit on MiniLM replaces DistilBERT as the graded model; DistilBERT is reported)
+intent_model:
+  family: setfit                             # setfit | distilbert. SetFit is the graded target-2 model and the app classifier
+                                             # (owner, 6 Dec 2026); DistilBERT is kept as a reported comparison
+  base: sentence-transformers/all-MiniLM-L6-v2   # Apache-2.0; training settings in classifier.setfit
+  model_dir: models/intent-setfit            # seed 42; seeds 43/44 in models/intent-setfit-seed-<n> (git-ignored)
+  hub_id: NeelSabharwal/tradelens-intent-setfit   # created and uploaded by the owner
+  hub_revision: bdb272a53f8ab50f4ccd46608222ea6f4df17202   # owner upload, 6 Dec 2026 (seed 42, verified byte-identical)
+
+# EXT-Q1 regression layer (SPEC §1.1 E4/E5): a historical fit only, never shown as a forecast or in the app
+regression:
+  horizon_h: 24                              # volatility target: realised vol of the next 24 bars (t+1..t+24)
+  features: [f1, f2, f3, f4, f5, r1, abs_r1] # regime features at t plus the last hourly log return; bars <= t only
+  vol_models: [ols, ridge, lasso]
+  alphas: [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0]   # ridge/lasso penalty grid, chosen on val by RMSE
+  direction_C: [0.001, 0.01, 0.1, 1.0]      # logistic inverse penalty grid, chosen on val by AUC
+  bootstrap: {n: 500, block_h: 24, seed: 42} # moving-block bootstrap for AUC intervals (24 h blocks, as Q2)
+  splits: [train, val]                       # test only in the frozen run (AC8.1)
+  dir: artifacts/regression
+
+# M5 regimes (doc 03 §3.5) and TL-RESULTS cards
+regimes:
+  windows: {ret_h: 168, rv_h: 24, rv_long_h: 168, er_h: 168, relvol_h: 24, relvol_median_h: 720}
+  winsor: [0.01, 0.99]                       # quantiles of the TRAIN split only
+  k_range: [2, 8]
+  n_init: 20
+  random_state: 42
+  silhouette_sample: 10000
+  bootstrap_ari: {n: 20, seed: 42, min: 0.80}   # stability gate (min ARI) — logged in DECISIONS
+  min_share: 0.05
+  min_median_run_h: 12
+  silhouette_tol: 0.02
+  ci: {n_resamples: 2000, block: 24, seed: 42, level: 0.95}
+  dir: artifacts/regimes
+
+# EXT-Q2 regimes v2 (SPEC §1.1 E6): compare clustering methods at the K chosen in `regimes`, fitted on train only
+regimes_v2:
+  methods: [kmeans, gmm, ward, hdbscan]
+  fit_sample: 5000                           # seeded train subsample for Ward and HDBSCAN (memory); K-Means and GMM use every train row
+  hdbscan_min_cluster_size: 100
+  bootstrap: {n: 20, seed: 42}               # refit on train resamples; ARI against the full-train labels
+  min_ari: 0.70                              # SPEC §1.1 E6
+  silhouette_sample: 10000
+  umap: {enabled: true, n_neighbors: 30, min_dist: 0.1, sample: 5000, seed: 42}   # plot only, never used for labels
+  dir: artifacts/regimes_v2
+
+cards:
+  dir: artifacts/cards
+  cost_bps: 12
+  forbidden: ["profitable", "will make money", "guaranteed", "predicts", "buy now", "sell now", "profitability"]
+  scan_paths: [README.md, app, space_smoke, artifacts/cards]   # AC5.7 text scan
+
+# M6 ask pipeline (doc 03 §5.5–§5.8, SPEC AC6.1–AC6.6)
+ask:
+  refuse_p: 0.6               # layer 1: out_of_scope with p >= this -> fixed refusal, no retrieval, no LLM
+  card_split: val             # cards attached to answers; "test" only after the owner's freeze (FREEZE=1)
+  extractive_passages: 2
+  extractive_sentences: 3
+  min_answer_words: 6        # an LLM answer with fewer words (citations removed) falls back to extractive
+  keyword_min_fraction: 0.5   # owner Q5 → A (4 Dec 2026); keyword fallback (GPU failure): matched share of query content words needed to answer
+  card_evidence_passes_tau: true   # owner Q4 → B (4 Dec 2026); true: pattern intents (p >= refuse_p) with an attached card skip the tau refusal (changes AC6.2: owner Q4)
+  citation_reminder: true    # owner Q3 → B (4 Dec 2026); true appends ask.CITATION_REMINDER after the question (changes the AC6.3 prompt: owner Q3)
+
+tool:                        # live backtest tool (owner, 6 Dec 2026); deterministic engine, LLM only explains
+  enabled: true
+  data_path: artifacts/app/tool_klines.parquet   # warmup/train/val bars only (scripts/build_tool_data.py)
+  min_start: "2021-01-01"    # = splits.train.start; warm-up bars are history only
+  max_end: "2024-12-31"      # 2025 is the sealed test split; opening it needs FREEZE=1 and the owner, after the quant test run
+
+spelling:
+  # conservative query typo fix before classifier and retrieval (owner, 8 Dec 2026)
+  enabled: true
+  words_path: data/spelling/english_words.txt
+  tie_min_count: 3  # tie-break: the only candidate seen >= this many times in the corpus/train intents wins
