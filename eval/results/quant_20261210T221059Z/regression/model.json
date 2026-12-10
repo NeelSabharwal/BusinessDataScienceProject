@@ -1,0 +1,29 @@
+{
+  "C": {
+    "BTCUSDT": 0.001,
+    "ETHUSDT": 0.001
+  },
+  "alphas": {
+    "BTCUSDT": {
+      "lasso": 0.01,
+      "ols": null,
+      "ridge": 10.0
+    },
+    "ETHUSDT": {
+      "lasso": 0.01,
+      "ols": null,
+      "ridge": 10.0
+    }
+  },
+  "config_hash": "ee1d91f34fedbcb035d41064f9f7836fde4bcec795074f536cff6665ea76b300",
+  "git_commit": "c76f613f360f1b2b3613f834a67789d1a3e805dc",
+  "n_rows": {
+    "test": 17472,
+    "train": 42318,
+    "val": 17520
+  },
+  "seed": 42,
+  "splits": [
+    "test"
+  ]
+}
