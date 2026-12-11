@@ -255,6 +255,7 @@ def test_error_sheet_lists_only_errors_with_an_empty_label_column(tmp_path):
 @pytest.mark.parametrize("name", ["quant", "rag", "classifier"])
 def test_run_test_eval_refuses_without_freeze(name, tmp_path):
     env = {k: v for k, v in os.environ.items() if k != "FREEZE"}
+    before = set((REPO / CFG["eval"]["results_dir"]).glob(f"{name}_*.json"))
     out = subprocess.run(
         [sys.executable, "scripts/run_test_eval.py", name],
         cwd=REPO,
@@ -265,7 +266,8 @@ def test_run_test_eval_refuses_without_freeze(name, tmp_path):
     )
     assert out.returncode == 2, out.stderr
     assert "sealed" in out.stderr.lower()
-    assert not list((REPO / CFG["eval"]["results_dir"]).glob(f"{name}_*.json"))
+    # Owner, Q16 (10 Dec 2026): the committed freeze results exist; the refused call must not add a new one.
+    assert set((REPO / CFG["eval"]["results_dir"]).glob(f"{name}_*.json")) == before
 
 
 def test_run_test_eval_cli_lists_the_three_runs():
