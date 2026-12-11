@@ -23,6 +23,24 @@ Format: `## Q<n> — <title> (blocks: T<ids>)`, context, options, recommendation
 
 ## Answered
 
+## Q16 — An M8 test assumes no test results exist; it fails once the freeze results are committed (blocks: the freeze PR's CI)
+- **Context:** `tests/test_m8.py::test_run_test_eval_refuses_without_freeze` runs the CLI without FREEZE and then asserts that **no** `eval/results/<name>_*.json` exists in the repo. That held before the freeze. With the committed `quant_…json` (and later rag/classifier) it fails, although the refusal itself still works (exit 2, "sealed").
+- **Options:**
+  - **A.** Assert that the refused call creates no *new* result file (list before vs after). Same check of the refusal, valid before and after the freeze.
+  - **B.** Leave it; CI on the freeze PR fails.
+- **Recommendation:** A. Project rules say tests are changed only with your approval.
+
+**Answer:** A (owner, decision card 10 Dec 2026 22:57 UTC: "Update the test"). Applied in the loader-fix commit.
+
+
+## Q15 — Freeze: run the one-time sealed test evaluation (blocks: M8)
+- **Context:** PR #5 (7B via Ollama, restart-safe sections) is merged. The preflight passes apart from this answer.
+- **What happens:** `FREEZE=1` runs quant → redteam → rag → classifier once each on the sealed 2025 split, `eval/rag_test.yaml`, the hard, outsider and red-team sets. A re-run needs a logged owner approval (AC8.1). Targets in SPEC §1 stay fixed.
+
+**Answer:** freeze (owner, 10 Dec 2026 22:09 UTC, in the project thread: "should be merged, you can start freeze").
+
+
+
 ## Q12 — A third test hard-codes the DistilBERT model folder (blocks: nothing; CI is green, the test fails only on a machine with the SetFit checkpoint)
 - **Context:** `tests/test_ask.py::test_classifier_falls_back_to_keyword_rules` simulates a missing model by pointing `classifier.model_dir` at an empty path. The app now loads `intent_model.model_dir`, so on your machine, where `models/intent-setfit` exists, it loads SetFit and the test fails. CI has no models and runs offline, so it passes there.
 - **Options:**

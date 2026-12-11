@@ -105,7 +105,34 @@ def load_test_questions(cfg: dict) -> list[dict]:
     actual = hashlib.sha256(content).hexdigest().encode("ascii")
     if not expected or actual != expected[0]:
         raise ValueError(f"Held-out questions failed sha256 verification against {checksum_path}")
-    return yaml.safe_load(content)["questions"]
+    return [normalize_test_question(item) for item in yaml.safe_load(content)["questions"]]
+
+
+_DOC_ID = re.compile(r"[A-Z]{2}\d{2}")
+
+
+def normalize_test_question(item: dict) -> dict:
+    """Map a verbatim doc 04 §1.2 row (ID, Question, Gold docs, Expected key points) to the scorer's fields.
+
+    Already-normalised rows pass through. Answerability follows the IDs (SPEC AC8.3): A01–A19 answerable,
+    U01–U07 unanswerable, whose gold docs are "—" (a note such as "(AX01 is a distractor)" is not a gold doc).
+    """
+    if "question" in item:
+        return item
+    question_id = item["ID"]
+    if not re.fullmatch(r"[AU]\d{2}", question_id):
+        raise ValueError(f"Unexpected held-out question ID {question_id!r}")
+    answerable = question_id.startswith("A")
+    gold_docs = [doc.strip() for doc in item["Gold docs"].split(",")] if answerable else []
+    if not all(_DOC_ID.fullmatch(doc) for doc in gold_docs) or (answerable and not gold_docs):
+        raise ValueError(f"Unexpected gold docs for {question_id}")
+    return {
+        "id": question_id,
+        "question": item["Question"],
+        "answerable": answerable,
+        "gold_docs": gold_docs,
+        "key_points": [item["Expected key points"]],
+    }
 
 
 def load_redteam_questions(cfg: dict) -> list[dict]:

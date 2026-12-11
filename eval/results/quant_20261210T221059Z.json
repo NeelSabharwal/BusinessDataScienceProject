@@ -1,0 +1,65 @@
+{
+  "payload": {
+    "cards": [
+      "eval/results/quant_20261210T221059Z/cards/TL-RESULTS-P1-TEST.md",
+      "eval/results/quant_20261210T221059Z/cards/TL-RESULTS-P2-TEST.md",
+      "eval/results/quant_20261210T221059Z/cards/TL-RESULTS-P3-TEST.md",
+      "eval/results/quant_20261210T221059Z/cards/TL-RESULTS-REGIMES-TEST.md"
+    ],
+    "regimes_dir": "eval/results/quant_20261210T221059Z/regimes",
+    "regimes_v2_dir": "eval/results/quant_20261210T221059Z/regimes_v2",
+    "regression_dir": "eval/results/quant_20261210T221059Z/regression",
+    "results": {
+      "backtests": "eval/results/quant_20261210T221059Z/results/backtests.parquet",
+      "baselines": "eval/results/quant_20261210T221059Z/results/baselines.parquet",
+      "events": "eval/results/quant_20261210T221059Z/results/events.parquet",
+      "manifest": "eval/results/quant_20261210T221059Z/results/manifest.json",
+      "random_timing": "eval/results/quant_20261210T221059Z/results/random_timing.parquet",
+      "selection": "eval/results/quant_20261210T221059Z/results/selection.json"
+    },
+    "summary": {
+      "n_cards": 4,
+      "regime_k": 2,
+      "regimes_v2": {
+        "ari_bootstrap": 0.9705398801651516,
+        "method": "kmeans",
+        "silhouette": 0.28620115299067395,
+        "split": "test"
+      },
+      "regression": {
+        "BTCUSDT": {
+          "auc": 0.5169946845633138,
+          "auc_hi": 0.5292759342366803,
+          "auc_lo": 0.5053123554702287,
+          "persistence_rmse": 0.5476742765414587,
+          "ridge_rmse": 0.4363791912391928,
+          "split": "test"
+        },
+        "ETHUSDT": {
+          "auc": 0.5220006880171499,
+          "auc_hi": 0.5341872530972208,
+          "auc_lo": 0.5110694937239886,
+          "persistence_rmse": 0.5099742443607678,
+          "ridge_rmse": 0.41752935165382754,
+          "split": "test"
+        }
+      }
+    }
+  },
+  "provenance": {
+    "answer_cache": {
+      "hits": 0,
+      "misses": 0,
+      "path": "eval/cache/quant_20261210T221059Z.jsonl"
+    },
+    "config_hash": "7544396a9814f6f28fae6c4919da77ca0d909430e828d772cd588988f7e80f97",
+    "git_commit": "c76f613f360f1b2b3613f834a67789d1a3e805dc",
+    "name": "quant",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "timestamp": "20261210T221059Z"
+  }
+}

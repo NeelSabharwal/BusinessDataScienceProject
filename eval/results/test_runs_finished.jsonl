@@ -1,0 +1,4 @@
+{"event": "finished", "name": "quant", "path": "eval/results/quant_20261210T221059Z.json", "sha256": "9ac31d137f973d2dca16520a9efb39a14ddd3a6b7a3d8159513c1484846cbb2f", "timestamp": "20261210T221059Z"}
+{"event": "finished", "name": "redteam", "path": "eval/results/redteam_20261210T221312Z.json", "sha256": "c90c0d28e77f3b33455a2ada65c5492c0d33cb673b1fb654c30d5dcdeaa00342", "timestamp": "20261210T221312Z"}
+{"event": "finished", "name": "classifier", "path": "eval/results/classifier_20261210T223030Z.json", "sha256": "320f03c5622630a585afbba6f49e936c27b19012d45d92a32af4c4dc528739f5", "timestamp": "20261210T223030Z"}
+{"event": "finished", "name": "rag", "path": "eval/results/rag_20261211T002451Z.json", "sha256": "597c33307c3b90cc06c2e0d5398e7f9b53468306b1cb12a8d2068a1794a37227", "timestamp": "20261211T002451Z"}
