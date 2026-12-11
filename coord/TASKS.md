@@ -97,7 +97,7 @@ Tier: `critical` (CLAUDE.md "Critical areas", data integrity, core logic) or `ro
 | T8.4 | Classifier T1–T8 table | AC8.4 | critical | done | `eval/results/classifier_20261210T223030Z.json`; T8 error sheet `eval/grades/classifier_errors.csv` |
 | T8.5 | Ablations (offline) | AC8.5 | routine | done | dev: k 2/4/6 × τ on/off; 0.5B/1.5B (+3B) generation; dev questions per owner Q7 |
 | T8.6 | `notebooks/reproduce.ipynb` + `reports/tables/` + met/missed table | AC8.6–AC8.8 | critical | done (tooling; test rows after freeze; Colab check by owner) |
-| T8.7 | **(owner)** "freeze" answer, grading, T8 error labels, report | AC8.1, AC8.3, AC8.4 | — | in-progress (freeze answered 10 Dec; grading and T8 labels next) | Report written by the team; out of Claude's scope (owner, 5 Dec 2026). |
+| T8.7 | **(owner)** "freeze" answer, grading, T8 error labels, report | AC8.1, AC8.3, AC8.4 | — | in-progress (freeze answered 10 Dec; grading and T8 labels drafted by Claude 11 Dec, owner to confirm; report next) | Report written by the team; out of Claude's scope (owner, 5 Dec 2026). |
 
 ## Pre-freeze extensions (owner, 5 Dec 2026; targets SPEC §1.1)
 
