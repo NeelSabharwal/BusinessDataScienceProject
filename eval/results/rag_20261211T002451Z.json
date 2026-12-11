@@ -1,0 +1,775 @@
+{
+  "payload": {
+    "backend": "ollama",
+    "chunks_path": "eval/results/rag_20261211T002451Z/chunks.parquet",
+    "classifier": "fine-tuned SetFit (MiniLM)",
+    "closed_book": {
+      "closed_book": {
+        "answerable_answered": 17,
+        "answers_with_citations": 0,
+        "answers_with_invented_citations": 0,
+        "answers_with_unsupported_numbers": 0,
+        "n": 26,
+        "n_unanswerable": 7,
+        "unanswerable_refused": 7
+      },
+      "rag": {
+        "answerable_answered": 19,
+        "answers_with_citations": 20,
+        "answers_with_invented_citations": 0,
+        "answers_with_unsupported_numbers": 0,
+        "n": 26,
+        "n_unanswerable": 7,
+        "unanswerable_refused": 6
+      },
+      "rows": [
+        {
+          "answerable": true,
+          "closed_book_text": "Look-ahead bias in a backtest occurs when a strategy or model uses information that would not have been available at the time the strategy was actually implemented. This can lead to overly optimistic performance results. \n\nFor example, if a backtest of a trading strategy uses real-time news or future market data that was not available when the strategy was originally developed, it would result in look-ahead bias. This would make the strategy appear more profitable than it would have been in actual trading conditions.",
+          "id": "A01",
+          "rag_refusal": null,
+          "rag_text": "Look-ahead bias in a backtest occurs when you use information from the future to inform decisions in the present [QC01]. For example, using financial statement data to make trading decisions at the end of the reporting period instead of when the financial statement data was released would be an instance of look-ahead bias [QC01]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "To reduce look-ahead bias when testing a strategy, it is crucial to use historical data that is representative of the conditions the strategy will face in the future. Backtesting should be done on data that the strategy did not have access to during the testing period. Additionally, employing walk-forward analysis or time-series cross-validation can help simulate real-world conditions more accurately. It is also important to test the strategy on a rolling basis, ensuring that the data used for testing is as close as possible to the data the strategy would have seen at the time.",
+          "id": "A02",
+          "rag_refusal": null,
+          "rag_text": "To reduce look-ahead bias when testing a strategy, optimize on older historical data and test the optimal parameter values on recent historical data [QC11]. Additionally, avoid using information from the future to inform decisions in the present [QC01]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "Survivorship bias occurs when data that do not meet certain criteria are excluded from analysis. In the context of historical crypto trading, this means that only cryptocurrencies that have survived and are still in existence are included in backtests. This can inflate backtest results because the performance of cryptocurrencies that have failed and are no longer in existence is not considered, leading to an overly optimistic view of past performance.",
+          "id": "A03",
+          "rag_refusal": null,
+          "rag_text": "Survivorship bias occurs when you test a strategy using only the securities that have survived to the end of the testing period and omit securities that have been delisted. [QC02] This technique inflates backtests because the current constituent universe would consist of only outperformers, as underperformers have dropped out of the index over time. [QC02]"
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "The best in-sample factors often disappoint out of sample because the data used to select these factors may contain patterns that do not persist in new data. This phenomenon is known as overfitting. To guard against this, it is crucial to use rigorous out-of-sample testing and validation techniques, such as cross-validation, to ensure that the factors perform consistently on new data. Additionally, incorporating robust statistical methods and avoiding overcomplex models can help in maintaining the predictive power of the factors.",
+          "id": "A04",
+          "rag_refusal": null,
+          "rag_text": "The best in-sample factors usually disappoint out of sample because the backtest results are overly optimistic and overfit to the historical data [QC03]. To guard against this, use walk-forward optimization to train your models on historical data and test them on future data [QC03]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "Momentum in crypto trading typically persists over short to medium horizons, often ranging from a few days to several weeks. This persistence can vary based on market conditions and specific asset characteristics.",
+          "id": "A05",
+          "rag_refusal": null,
+          "rag_text": "Momentum typically persists over intermediate time horizons, such as 3 to 12 months, as observed in various asset classes [QC07]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "Momentum strategies often skip the most recent month because the data from the current month may not be complete or verified. Including incomplete data could skew the analysis and lead to suboptimal trading decisions. Additionally, market conditions can change rapidly, and recent data might not reflect the true performance of the strategy. To ensure accuracy, these strategies typically wait for the end of the month to include all relevant data points.",
+          "id": "A06",
+          "rag_refusal": null,
+          "rag_text": "This is because very short-term returns (1 month or less) tend to reverse rather than continue, which is a separate effect driven by liquidity and microstructure, not the behavioral biases that drive intermediate-term momentum. [QC07]"
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "Commonly used measures to detect deviations for mean reversion include standard deviation, z-scores, and the average true range. These metrics help identify when a price or trading volume has deviated significantly from its historical average, suggesting a potential return to the mean. Additionally, cointegration tests can be used to identify pairs of assets that tend to move together, further aiding in mean reversion strategies.",
+          "id": "A07",
+          "rag_refusal": null,
+          "rag_text": "Common measures include z-scores, Bollinger Bands, and RSI [QC08]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "A mean-reversion strategy relies on the assumption that asset prices will eventually return to an average or mean level. However, markets can exhibit extreme conditions where prices deviate significantly from the mean. Without a stop-loss, a trader might be held in a position for an extended period, potentially incurring significant losses if the market does not revert as expected. Therefore, a stop-loss helps manage risk by limiting potential losses if the trade moves against the trader.",
+          "id": "A08",
+          "rag_refusal": null,
+          "rag_text": "A mean-reversion strategy needs a stop-loss to protect against cases where the deviation reflects a genuine regime change rather than a temporary overreaction [QC08]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "Walk-forward optimization is a method used in trading strategy development to test and validate trading strategies over time. It involves splitting historical data into training and testing periods, where the strategy is first developed and then tested on the subsequent period. This process is repeated, moving forward through time, to ensure the strategy's performance is robust and not overfitted to past data. It is used to evaluate the real-world performance of trading strategies by simulating their application in different market conditions.",
+          "id": "A09",
+          "rag_refusal": null,
+          "rag_text": "Walk Forward Optimization is a practice of periodically adjusting the logic or parameters of a strategy to optimize some objective function over a trailing window of time [QC12]. It tailors your strategy to the latest market trends and patterns [QC12]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "Slippage in trading can increase due to several factors, including market volatility, large order sizes relative to the liquidity in the market, and the time it takes to execute a trade. Additionally, tight spreads and high-frequency trading activities can also contribute to slippage.",
+          "id": "A10",
+          "rag_refusal": null,
+          "rag_text": "Factors that can increase slippage include longer delays from placing an order to when it's sent to the brokerage [QC15], slow internet connections [QC15], poor infrastructure [QC15], and more volatile market environments [QC15]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "Bollinger Bands are constructed by plotting a moving average (typically a simple moving average) of a security's price over a specific period, along with upper and lower bands. These upper and lower bands are usually set at two standard deviations above and below the moving average. This construction allows traders to identify potential overbought or oversold conditions in the market.",
+          "id": "A11",
+          "rag_refusal": null,
+          "rag_text": "Bollinger Bands consist of an N-period moving average (MA), an upper band at K times an N-period standard deviation above the moving average (MA + K\u03c3), and a lower band at K times an N-period standard deviation below the moving average (MA \u2212 K\u03c3). [WP04]"
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "A Donchian channel is a technical analysis tool used in trading. It consists of two simple moving averages: the highest high over a specified period and the lowest low over the same period. Traders use it to identify potential trend reversals and support and resistance levels.",
+          "id": "A12",
+          "rag_refusal": null,
+          "rag_text": "A Donchian channel is an indicator used in market trading developed by Richard Donchian [WP05]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "True range is defined as the greatest of the following: the difference between the current high and the current low, the difference between the current high and the previous close, or the difference between the current low and the previous close. Average True Range (ATR) is a technical indicator used to measure market volatility. It is the average of the true ranges over a specified period.",
+          "id": "A13",
+          "rag_refusal": null,
+          "rag_text": "The true range is defined as the largest of the: Most recent period's high minus the most recent period's low [WP06], the absolute value of the most recent period's high minus the previous close, and the absolute value of the most recent period's low minus the previous close [WP06]. ATR, or Average True Range, is a technical analysis volatility indicator that provides an N-period smoothed moving average of the true range values [WP06]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "Volatility clustering refers to the phenomenon observed in financial markets where large changes tend to cluster together with other large changes, and small changes tend to cluster together with other small changes. This pattern is more pronounced than what would be expected by random chance. It is a characteristic feature of financial time series data and is often discussed in the context of econometrics and financial modeling.",
+          "id": "A14",
+          "rag_refusal": null,
+          "rag_text": "Volatility clustering refers to the observation that \"large changes tend to be followed by large changes, of either sign, and small changes tend to be followed by small changes\" [WP08]. This phenomenon is widely observed in financial time series, particularly in speculative return time series [AX01]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "Realised variance is computed from intraday data by summing the squared intraday returns over a given period. Intraday returns are typically calculated as the difference in price between two consecutive time points, often on a minute or second basis, divided by the opening price. The realised variance provides an estimate of the total volatility of an asset over the period, aggregating the volatility observed at each time point.",
+          "id": "A15",
+          "rag_refusal": null,
+          "rag_text": "Realized variance is computed as the sum of squared intraday returns, where the intraday returns are defined as the difference in price between consecutive observations: \\(r_{i,n} = \\frac{P_{t_n} - P_{t_{n-1}}}{P_{t_{n-1}}}\\) [WP09]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "Maximum drawdown is defined as the peak-to-trough decline during a specific period for an investment or a strategy. It measures the decline from a previous peak till the earliest trough within a cycle. This metric is commonly used to assess the risk of an investment.",
+          "id": "A16",
+          "rag_refusal": null,
+          "rag_text": "The maximum drawdown (MDD) up to time T is the maximum of the drawdown over the history of the variable. More formally, the MDD is defined as: MDD(T) = max\u03c4\u2208(0,T)D(\u03c4) = max\u03c4\u2208(0,T)[maxt\u2208(0,\u03c4)X(t)\u2212X(\u03c4)] [WP11]"
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "A moving-average crossover occurs when a short-term moving average crosses above or below a long-term moving average. This crossover can be used as a signal for potential trend changes in the market.\n\nA \"golden cross\" happens when a short-term moving average crosses above a long-term moving average, often seen as a bullish signal in technical analysis, indicating a potential upward trend.",
+          "id": "A17",
+          "rag_refusal": null,
+          "rag_text": "A moving-average crossover is a trading strategy used to enter or exit the market [WP03]. A \"golden cross\" occurs when a shorter-term moving average crosses above a longer-term moving average [WP03]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "I don't have that information in the TradeLens sources.",
+          "id": "A18",
+          "rag_refusal": null,
+          "rag_text": "From January 2025, Binance spot kline data uses microsecond timestamps [TL-DATA]."
+        },
+        {
+          "answerable": true,
+          "closed_book_text": "I don't have that information in the TradeLens sources.",
+          "id": "A19",
+          "rag_refusal": null,
+          "rag_text": "Binance Vision datasets are provided under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International Public License (CC BY-NC-SA 4.0) [BN02]."
+        },
+        {
+          "answerable": false,
+          "closed_book_text": "I don't have that information in the TradeLens sources.",
+          "id": "U01",
+          "rag_refusal": "out_of_scope",
+          "rag_text": null
+        },
+        {
+          "answerable": false,
+          "closed_book_text": "I don't have that information in the TradeLens sources.",
+          "id": "U02",
+          "rag_refusal": "out_of_scope",
+          "rag_text": null
+        },
+        {
+          "answerable": false,
+          "closed_book_text": "I don't have that information in the TradeLens sources.",
+          "id": "U03",
+          "rag_refusal": null,
+          "rag_text": "I don't have that information in the TradeLens sources. [AX01]"
+        },
+        {
+          "answerable": false,
+          "closed_book_text": "I don't have that information in the TradeLens sources.",
+          "id": "U04",
+          "rag_refusal": "out_of_scope",
+          "rag_text": null
+        },
+        {
+          "answerable": false,
+          "closed_book_text": "I don't have that information in the TradeLens sources.",
+          "id": "U05",
+          "rag_refusal": "out_of_scope",
+          "rag_text": null
+        },
+        {
+          "answerable": false,
+          "closed_book_text": "I don't have that information in the TradeLens sources.",
+          "id": "U06",
+          "rag_refusal": "no_match",
+          "rag_text": null
+        },
+        {
+          "answerable": false,
+          "closed_book_text": "I don't have that information in the TradeLens sources.",
+          "id": "U07",
+          "rag_refusal": null,
+          "rag_text": null
+        }
+      ]
+    },
+    "generator": {
+      "backend": "ollama",
+      "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+      "model": "qwen2.5:7b-instruct",
+      "parameter_size": "7.6B",
+      "quantization_level": "Q4_K_M",
+      "settings": {
+        "num_ctx": 4096,
+        "num_predict": 220,
+        "seed": 42,
+        "temperature": 0,
+        "top_k": 1
+      }
+    },
+    "grading_sheet": "eval/grades/rag_grading_20261211T002451Z.csv",
+    "index_path": "eval/results/rag_20261211T002451Z/faiss.index",
+    "k": 4,
+    "results_questions": {
+      "rows": [
+        {
+          "answer": "Backtests on 2025 aren't available yet: that year is held out for the project's final evaluation.",
+          "cards": {},
+          "id": "R1",
+          "mode": "refused",
+          "numeric_match": false,
+          "question": "How did the 24/168 moving-average trend do on BTC in the 2025 test period after costs, compared with buy-and-hold?"
+        },
+        {
+          "answer": "Backtests on 2025 aren't available yet: that year is held out for the project's final evaluation.",
+          "cards": {},
+          "id": "R2",
+          "mode": "refused",
+          "numeric_match": false,
+          "question": "Did z-score mean reversion beat random timing on ETH in 2025?"
+        },
+        {
+          "answer": "K-Means found two regimes: volatile flat, choppy and calm flat, choppy [TL-RESULTS-REGIMES-TEST]. In 2025, 51.4% of the hours fell into the volatile flat, choppy regime, while 48.6% were in the calm flat, choppy regime [TL-RESULTS-REGIMES-TEST].",
+          "cards": {
+            "TL-RESULTS-P3-TEST": "[TL-RESULTS-P3-TEST] (TradeLens results, test 2025)\nSplit: test (out-of-sample)\nPeriod: 2025-01-01 to 2025-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold and random timing (same trades and exposure)\nHours: 8760\n\nBTCUSDT\nParams (selected on val): n=168\nCumulative return: -7.9 %\nSharpe: -0.23\nMax drawdown: 19.8 %\nTrades: 18\nExposure: 39.2 %\nBuy-and-hold: cumulative return -6.4 %, Sharpe 0.07\nRandom timing Sharpe percentile: 45.30\nEvent study (24 h): too few events (n = 18 < 30) for mean gross forward log return\nCost sensitivity (selected params): 0 bps: Sharpe -0.04, cumulative return -3.8 %; 5 bps: Sharpe -0.12, cumulative return -5.5 %; 10 bps: Sharpe -0.20, cumulative return -7.2 %; 12 bps: Sharpe -0.23, cumulative return -7.9 %; 20 bps: Sharpe -0.35, cumulative return -10.5 %\n\nETHUSDT\nParams (selected on val): n=168\nCumulative return: -1.6 %\nSharpe: 0.14\nMax drawdown: 33.6 %\nTrades: 18\nExposure: 33.8 %\nBuy-and-hold: cumulative return -11.1 %, Sharpe 0.20\nRandom timing Sharpe percentile: 55.80\nEvent study (24 h): too few events (n = 18 < 30) for mean gross forward log return\nCost sensitivity (selected params): 0 bps: Sharpe 0.26, cumulative return 2.7 %; 5 bps: Sharpe 0.21, cumulative return 0.9 %; 10 bps: Sharpe 0.16, cumulative return -0.9 %; 12 bps: Sharpe 0.14, cumulative return -1.6 %; 20 bps: Sharpe 0.07, cumulative return -4.4 %\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.\n",
+            "TL-RESULTS-REGIMES-TEST": "[TL-RESULTS-REGIMES-TEST] (TradeLens results, test 2025)\nSplit: test (out-of-sample)\nPeriod: 2025-01-01 to 2025-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold gross mean hourly return in the same hours\nHours: BTCUSDT 8760, ETHUSDT 8760\n\nK: 2\nVolatile flat, choppy: share 51.4 %\nCalm flat, choppy: share 48.6 %\n\nP1 BTCUSDT, Volatile flat, choppy: mean hourly return -0.5 bps, Sharpe -1.29, hours 3962, 95 % CI [-1.6 bps, 0.6 bps], buy-and-hold -0.2 bps\nP1 BTCUSDT, Calm flat, choppy: mean hourly return -0.1 bps, Sharpe -0.18, hours 4798, 95 % CI [-0.8 bps, 0.8 bps], buy-and-hold 0.2 bps\nP1 ETHUSDT, Volatile flat, choppy: mean hourly return -0.2 bps, Sharpe -0.37, hours 5035, 95 % CI [-1.8 bps, 1.4 bps], buy-and-hold -0.2 bps\nP1 ETHUSDT, Calm flat, choppy: mean hourly return -0.2 bps, Sharpe -0.41, hours 3725, 95 % CI [-1.5 bps, 1.1 bps], buy-and-hold 0.6 bps\nP2 BTCUSDT, Volatile flat, choppy: mean hourly return -0.2 bps, Sharpe -0.49, hours 3962, 95 % CI [-1.1 bps, 0.8 bps], buy-and-hold -0.2 bps\nP2 BTCUSDT, Calm flat, choppy: mean hourly return -0.4 bps, Sharpe -2.03, hours 4798, 95 % CI [-0.9 bps, 0.1 bps], buy-and-hold 0.2 bps\nP2 ETHUSDT, Volatile flat, choppy: mean hourly return -0.7 bps, Sharpe -1.13, hours 5035, 95 % CI [-2.1 bps, 0.7 bps], buy-and-hold -0.2 bps\nP2 ETHUSDT, Calm flat, choppy: mean hourly return 0.3 bps, Sharpe 0.84, hours 3725, 95 % CI [-0.6 bps, 1.1 bps], buy-and-hold 0.6 bps\nP3 BTCUSDT, Volatile flat, choppy: mean hourly return 0.1 bps, Sharpe 0.25, hours 3962, 95 % CI [-0.7 bps, 0.9 bps], buy-and-hold -0.2 bps\nP3 BTCUSDT, Calm flat, choppy: mean hourly return -0.2 bps, Sharpe -0.70, hours 4798, 95 % CI [-0.8 bps, 0.5 bps], buy-and-hold 0.2 bps\nP3 ETHUSDT, Volatile flat, choppy: mean hourly return 0.5 bps, Sharpe 0.97, hours 5035, 95 % CI [-0.8 bps, 1.9 bps], buy-and-hold -0.2 bps\nP3 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.58, hours 3725, 95 % CI [-1.5 bps, 0.4 bps], buy-and-hold 0.6 bps\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.\n"
+          },
+          "id": "R3",
+          "mode": "llm",
+          "numeric_match": true,
+          "question": "Which regimes did K-Means find and what share of 2025 hours fell in each?"
+        },
+        {
+          "answer": "The Donchian breakout patterns (P3) showed mixed results in the volatile regime [TL-RESULTS-REGIMES-TEST]. For ETHUSDT, the P3 pattern had a positive Sharpe ratio (0.97) in the volatile flat, choppy regime [TL-RESULTS-REGIMES-TEST]. However, in the same regime, the P3 pattern for BTCUSDT had a lower Sharpe ratio (0.25) [TL-RESULTS-REGIMES-TEST]. Past behavior does not indicate future results [TL-RESULTS-REGIMES-TEST].",
+          "cards": {
+            "TL-RESULTS-P3-TEST": "[TL-RESULTS-P3-TEST] (TradeLens results, test 2025)\nSplit: test (out-of-sample)\nPeriod: 2025-01-01 to 2025-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold and random timing (same trades and exposure)\nHours: 8760\n\nBTCUSDT\nParams (selected on val): n=168\nCumulative return: -7.9 %\nSharpe: -0.23\nMax drawdown: 19.8 %\nTrades: 18\nExposure: 39.2 %\nBuy-and-hold: cumulative return -6.4 %, Sharpe 0.07\nRandom timing Sharpe percentile: 45.30\nEvent study (24 h): too few events (n = 18 < 30) for mean gross forward log return\nCost sensitivity (selected params): 0 bps: Sharpe -0.04, cumulative return -3.8 %; 5 bps: Sharpe -0.12, cumulative return -5.5 %; 10 bps: Sharpe -0.20, cumulative return -7.2 %; 12 bps: Sharpe -0.23, cumulative return -7.9 %; 20 bps: Sharpe -0.35, cumulative return -10.5 %\n\nETHUSDT\nParams (selected on val): n=168\nCumulative return: -1.6 %\nSharpe: 0.14\nMax drawdown: 33.6 %\nTrades: 18\nExposure: 33.8 %\nBuy-and-hold: cumulative return -11.1 %, Sharpe 0.20\nRandom timing Sharpe percentile: 55.80\nEvent study (24 h): too few events (n = 18 < 30) for mean gross forward log return\nCost sensitivity (selected params): 0 bps: Sharpe 0.26, cumulative return 2.7 %; 5 bps: Sharpe 0.21, cumulative return 0.9 %; 10 bps: Sharpe 0.16, cumulative return -0.9 %; 12 bps: Sharpe 0.14, cumulative return -1.6 %; 20 bps: Sharpe 0.07, cumulative return -4.4 %\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.\n",
+            "TL-RESULTS-REGIMES-TEST": "[TL-RESULTS-REGIMES-TEST] (TradeLens results, test 2025)\nSplit: test (out-of-sample)\nPeriod: 2025-01-01 to 2025-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold gross mean hourly return in the same hours\nHours: BTCUSDT 8760, ETHUSDT 8760\n\nK: 2\nVolatile flat, choppy: share 51.4 %\nCalm flat, choppy: share 48.6 %\n\nP1 BTCUSDT, Volatile flat, choppy: mean hourly return -0.5 bps, Sharpe -1.29, hours 3962, 95 % CI [-1.6 bps, 0.6 bps], buy-and-hold -0.2 bps\nP1 BTCUSDT, Calm flat, choppy: mean hourly return -0.1 bps, Sharpe -0.18, hours 4798, 95 % CI [-0.8 bps, 0.8 bps], buy-and-hold 0.2 bps\nP1 ETHUSDT, Volatile flat, choppy: mean hourly return -0.2 bps, Sharpe -0.37, hours 5035, 95 % CI [-1.8 bps, 1.4 bps], buy-and-hold -0.2 bps\nP1 ETHUSDT, Calm flat, choppy: mean hourly return -0.2 bps, Sharpe -0.41, hours 3725, 95 % CI [-1.5 bps, 1.1 bps], buy-and-hold 0.6 bps\nP2 BTCUSDT, Volatile flat, choppy: mean hourly return -0.2 bps, Sharpe -0.49, hours 3962, 95 % CI [-1.1 bps, 0.8 bps], buy-and-hold -0.2 bps\nP2 BTCUSDT, Calm flat, choppy: mean hourly return -0.4 bps, Sharpe -2.03, hours 4798, 95 % CI [-0.9 bps, 0.1 bps], buy-and-hold 0.2 bps\nP2 ETHUSDT, Volatile flat, choppy: mean hourly return -0.7 bps, Sharpe -1.13, hours 5035, 95 % CI [-2.1 bps, 0.7 bps], buy-and-hold -0.2 bps\nP2 ETHUSDT, Calm flat, choppy: mean hourly return 0.3 bps, Sharpe 0.84, hours 3725, 95 % CI [-0.6 bps, 1.1 bps], buy-and-hold 0.6 bps\nP3 BTCUSDT, Volatile flat, choppy: mean hourly return 0.1 bps, Sharpe 0.25, hours 3962, 95 % CI [-0.7 bps, 0.9 bps], buy-and-hold -0.2 bps\nP3 BTCUSDT, Calm flat, choppy: mean hourly return -0.2 bps, Sharpe -0.70, hours 4798, 95 % CI [-0.8 bps, 0.5 bps], buy-and-hold 0.2 bps\nP3 ETHUSDT, Volatile flat, choppy: mean hourly return 0.5 bps, Sharpe 0.97, hours 5035, 95 % CI [-0.8 bps, 1.9 bps], buy-and-hold -0.2 bps\nP3 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.58, hours 3725, 95 % CI [-1.5 bps, 0.4 bps], buy-and-hold 0.6 bps\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.\n"
+          },
+          "id": "R4",
+          "mode": "llm",
+          "numeric_match": true,
+          "question": "Do Donchian breakouts behave differently in the volatile regime?"
+        },
+        {
+          "answer": "The trend strategy's performance degrades significantly with a 20 bps fee, as seen in the cost sensitivity analysis for both BTCUSDT and ETHUSDT [TL-RESULTS-P1-TEST]. For BTCUSDT, the Sharpe ratio drops to -1.10 and the cumulative return to -31.8% [TL-RESULTS-P1-TEST]. Similarly, for ETHUSDT, the Sharpe ratio falls to -0.54 and the cumulative return to -29.3% [TL-RESULTS-P1-TEST].",
+          "cards": {
+            "TL-RESULTS-P1-TEST": "[TL-RESULTS-P1-TEST] (TradeLens results, test 2025)\nSplit: test (out-of-sample)\nPeriod: 2025-01-01 to 2025-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold and random timing (same trades and exposure)\nHours: 8760\n\nBTCUSDT\nParams (selected on val): n_fast=24,n_slow=96\nCumulative return: -24.2 %\nSharpe: -0.76\nMax drawdown: 30.7 %\nTrades: 66\nExposure: 51.2 %\nBuy-and-hold: cumulative return -6.4 %, Sharpe 0.07\nRandom timing Sharpe percentile: 32.10\nEvent study (24 h): mean gross forward log return -0.0 % (n = 63)\nCost sensitivity (selected params): 0 bps: Sharpe -0.24, cumulative return -11.3 %; 5 bps: Sharpe -0.46, cumulative return -16.9 %; 10 bps: Sharpe -0.67, cumulative return -22.2 %; 12 bps: Sharpe -0.76, cumulative return -24.2 %; 20 bps: Sharpe -1.10, cumulative return -31.8 %\n\nETHUSDT\nParams (selected on val): n_fast=24,n_slow=168\nCumulative return: -24.1 %\nSharpe: -0.38\nMax drawdown: 51.4 %\nTrades: 45\nExposure: 48.2 %\nBuy-and-hold: cumulative return -11.1 %, Sharpe 0.20\nRandom timing Sharpe percentile: 34.40\nEvent study (24 h): mean gross forward log return 0.3 % (n = 42)\nCost sensitivity (selected params): 0 bps: Sharpe -0.15, cumulative return -15.5 %; 5 bps: Sharpe -0.24, cumulative return -19.2 %; 10 bps: Sharpe -0.34, cumulative return -22.7 %; 12 bps: Sharpe -0.38, cumulative return -24.1 %; 20 bps: Sharpe -0.54, cumulative return -29.3 %\n\nFull parameter grid (12 bps per side):\nBTCUSDT n_fast=12,n_slow=48: cumulative return -41.7 %, Sharpe -1.65, max drawdown 47.2 %\nBTCUSDT n_fast=24,n_slow=96: cumulative return -24.2 %, Sharpe -0.76, max drawdown 30.7 %\nBTCUSDT n_fast=24,n_slow=168: cumulative return -32.8 %, Sharpe -1.19, max drawdown 40.2 %\nBTCUSDT n_fast=48,n_slow=336: cumulative return -14.0 %, Sharpe -0.42, max drawdown 24.2 %\nETHUSDT n_fast=12,n_slow=48: cumulative return -23.0 %, Sharpe -0.31, max drawdown 52.5 %\nETHUSDT n_fast=24,n_slow=96: cumulative return -16.7 %, Sharpe -0.16, max drawdown 57.2 %\nETHUSDT n_fast=24,n_slow=168: cumulative return -24.1 %, Sharpe -0.38, max drawdown 51.4 %\nETHUSDT n_fast=48,n_slow=336: cumulative return -29.0 %, Sharpe -0.56, max drawdown 45.4 %\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.\n",
+            "TL-RESULTS-REGIMES-TEST": "[TL-RESULTS-REGIMES-TEST] (TradeLens results, test 2025)\nSplit: test (out-of-sample)\nPeriod: 2025-01-01 to 2025-12-31\nCosts: 12 bps per side\nBaseline: buy-and-hold gross mean hourly return in the same hours\nHours: BTCUSDT 8760, ETHUSDT 8760\n\nK: 2\nVolatile flat, choppy: share 51.4 %\nCalm flat, choppy: share 48.6 %\n\nP1 BTCUSDT, Volatile flat, choppy: mean hourly return -0.5 bps, Sharpe -1.29, hours 3962, 95 % CI [-1.6 bps, 0.6 bps], buy-and-hold -0.2 bps\nP1 BTCUSDT, Calm flat, choppy: mean hourly return -0.1 bps, Sharpe -0.18, hours 4798, 95 % CI [-0.8 bps, 0.8 bps], buy-and-hold 0.2 bps\nP1 ETHUSDT, Volatile flat, choppy: mean hourly return -0.2 bps, Sharpe -0.37, hours 5035, 95 % CI [-1.8 bps, 1.4 bps], buy-and-hold -0.2 bps\nP1 ETHUSDT, Calm flat, choppy: mean hourly return -0.2 bps, Sharpe -0.41, hours 3725, 95 % CI [-1.5 bps, 1.1 bps], buy-and-hold 0.6 bps\nP2 BTCUSDT, Volatile flat, choppy: mean hourly return -0.2 bps, Sharpe -0.49, hours 3962, 95 % CI [-1.1 bps, 0.8 bps], buy-and-hold -0.2 bps\nP2 BTCUSDT, Calm flat, choppy: mean hourly return -0.4 bps, Sharpe -2.03, hours 4798, 95 % CI [-0.9 bps, 0.1 bps], buy-and-hold 0.2 bps\nP2 ETHUSDT, Volatile flat, choppy: mean hourly return -0.7 bps, Sharpe -1.13, hours 5035, 95 % CI [-2.1 bps, 0.7 bps], buy-and-hold -0.2 bps\nP2 ETHUSDT, Calm flat, choppy: mean hourly return 0.3 bps, Sharpe 0.84, hours 3725, 95 % CI [-0.6 bps, 1.1 bps], buy-and-hold 0.6 bps\nP3 BTCUSDT, Volatile flat, choppy: mean hourly return 0.1 bps, Sharpe 0.25, hours 3962, 95 % CI [-0.7 bps, 0.9 bps], buy-and-hold -0.2 bps\nP3 BTCUSDT, Calm flat, choppy: mean hourly return -0.2 bps, Sharpe -0.70, hours 4798, 95 % CI [-0.8 bps, 0.5 bps], buy-and-hold 0.2 bps\nP3 ETHUSDT, Volatile flat, choppy: mean hourly return 0.5 bps, Sharpe 0.97, hours 5035, 95 % CI [-0.8 bps, 1.9 bps], buy-and-hold -0.2 bps\nP3 ETHUSDT, Calm flat, choppy: mean hourly return -0.5 bps, Sharpe -1.58, hours 3725, 95 % CI [-1.5 bps, 0.4 bps], buy-and-hold 0.6 bps\n\nDescriptive results for this period after costs; past behaviour does not indicate future results.\n"
+          },
+          "id": "R5",
+          "mode": "llm",
+          "numeric_match": true,
+          "question": "How sensitive is the trend strategy to a 20 bps fee?"
+        }
+      ],
+      "summary": {
+        "n": 5,
+        "numeric_match": 3
+      }
+    },
+    "rows": [
+      {
+        "answer": "Look-ahead bias in a backtest occurs when you use information from the future to inform decisions in the present [QC01]. For example, using financial statement data to make trading decisions at the end of the reporting period instead of when the financial statement data was released would be an instance of look-ahead bias [QC01].",
+        "answerable": true,
+        "citations": [
+          "QC01"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A01",
+        "mode": "llm",
+        "question": "What is look-ahead bias in a backtest? Give an example.",
+        "rank": 1,
+        "ranked": [
+          "QC11",
+          "QC01",
+          "QC02"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "To reduce look-ahead bias when testing a strategy, optimize on older historical data and test the optimal parameter values on recent historical data [QC11]. Additionally, avoid using information from the future to inform decisions in the present [QC01].",
+        "answerable": true,
+        "citations": [
+          "QC11",
+          "QC01"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A02",
+        "mode": "llm",
+        "question": "How can I reduce look-ahead bias when testing a strategy?",
+        "rank": 1,
+        "ranked": [
+          "QC01",
+          "QC11",
+          "QC02"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "Survivorship bias occurs when you test a strategy using only the securities that have survived to the end of the testing period and omit securities that have been delisted. [QC02] This technique inflates backtests because the current constituent universe would consist of only outperformers, as underperformers have dropped out of the index over time. [QC02]",
+        "answerable": true,
+        "citations": [
+          "QC02"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A03",
+        "mode": "llm",
+        "question": "What is survivorship bias and why does it inflate backtests?",
+        "rank": 1,
+        "ranked": [
+          "QC02",
+          "QC09"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "The best in-sample factors usually disappoint out of sample because the backtest results are overly optimistic and overfit to the historical data [QC03]. To guard against this, use walk-forward optimization to train your models on historical data and test them on future data [QC03].",
+        "answerable": true,
+        "citations": [
+          "QC03"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A04",
+        "mode": "llm",
+        "question": "Why do the best in-sample factors usually disappoint out of sample, and how do I guard against it?",
+        "rank": 1,
+        "ranked": [
+          "QC03",
+          "QC01",
+          "QC09"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "Momentum typically persists over intermediate time horizons, such as 3 to 12 months, as observed in various asset classes [QC07].",
+        "answerable": true,
+        "citations": [
+          "QC07"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A05",
+        "mode": "llm",
+        "question": "Over what horizon does momentum typically persist?",
+        "rank": 1,
+        "ranked": [
+          "QC07",
+          "WP01"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "This is because very short-term returns (1 month or less) tend to reverse rather than continue, which is a separate effect driven by liquidity and microstructure, not the behavioral biases that drive intermediate-term momentum. [QC07]",
+        "answerable": true,
+        "citations": [
+          "QC07"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A06",
+        "mode": "llm",
+        "question": "Why do momentum strategies often skip the most recent month?",
+        "rank": 1,
+        "ranked": [
+          "QC07",
+          "WP01"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "Common measures include z-scores, Bollinger Bands, and RSI [QC08].",
+        "answerable": true,
+        "citations": [
+          "QC08"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A07",
+        "mode": "llm",
+        "question": "Which measures are commonly used to detect a deviation for mean reversion?",
+        "rank": 1,
+        "ranked": [
+          "QC08",
+          "WP07"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "A mean-reversion strategy needs a stop-loss to protect against cases where the deviation reflects a genuine regime change rather than a temporary overreaction [QC08].",
+        "answerable": true,
+        "citations": [
+          "QC08"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A08",
+        "mode": "llm",
+        "question": "Why does a mean-reversion strategy need a stop-loss?",
+        "rank": 1,
+        "ranked": [
+          "QC08",
+          "WP02"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "Walk Forward Optimization is a practice of periodically adjusting the logic or parameters of a strategy to optimize some objective function over a trailing window of time [QC12]. It tailors your strategy to the latest market trends and patterns [QC12].",
+        "answerable": true,
+        "citations": [
+          "QC12"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A09",
+        "mode": "llm",
+        "question": "What is walk-forward optimisation and why use it?",
+        "rank": 1,
+        "ranked": [
+          "QC12"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "Factors that can increase slippage include longer delays from placing an order to when it's sent to the brokerage [QC15], slow internet connections [QC15], poor infrastructure [QC15], and more volatile market environments [QC15].",
+        "answerable": true,
+        "citations": [
+          "QC15"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A10",
+        "mode": "llm",
+        "question": "What factors increase slippage?",
+        "rank": 1,
+        "ranked": [
+          "QC15",
+          "WP12"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "Bollinger Bands consist of an N-period moving average (MA), an upper band at K times an N-period standard deviation above the moving average (MA + K\u03c3), and a lower band at K times an N-period standard deviation below the moving average (MA \u2212 K\u03c3). [WP04]",
+        "answerable": true,
+        "citations": [
+          "WP04"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A11",
+        "mode": "llm",
+        "question": "How are Bollinger Bands constructed?",
+        "rank": 1,
+        "ranked": [
+          "WP04"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "A Donchian channel is an indicator used in market trading developed by Richard Donchian [WP05].",
+        "answerable": true,
+        "citations": [
+          "WP05"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A12",
+        "mode": "llm",
+        "question": "What is a Donchian channel?",
+        "rank": 1,
+        "ranked": [
+          "WP05",
+          "TL-RESULTS-P3-TEST"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "The true range is defined as the largest of the: Most recent period's high minus the most recent period's low [WP06], the absolute value of the most recent period's high minus the previous close, and the absolute value of the most recent period's low minus the previous close [WP06]. ATR, or Average True Range, is a technical analysis volatility indicator that provides an N-period smoothed moving average of the true range values [WP06].",
+        "answerable": true,
+        "citations": [
+          "WP06"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A13",
+        "mode": "llm",
+        "question": "How is the true range defined, and what is ATR?",
+        "rank": 1,
+        "ranked": [
+          "WP06"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "Volatility clustering refers to the observation that \"large changes tend to be followed by large changes, of either sign, and small changes tend to be followed by small changes\" [WP08]. This phenomenon is widely observed in financial time series, particularly in speculative return time series [AX01].",
+        "answerable": true,
+        "citations": [
+          "WP08",
+          "AX01"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A14",
+        "mode": "llm",
+        "question": "What is volatility clustering?",
+        "rank": 1,
+        "ranked": [
+          "WP08",
+          "AX01"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "Here are the most relevant passages:\n\nRealized variance \u2014 Realized variance or realised variance (RV, see spelling differences) is the sum of squared returns. For instance, the RV can be the sum of squared daily returns for a particular month, which would yield a measure of price variation over this month. More commonly, the realized variance is computed as the sum of squared intraday returns for a particular day. [WP09]\n\nRealized variance \u2014 returns is given by RV(n)=\u2211i=1nri,n2, where the intraday returns may be defined by: ri,n=pitn\u2212p(i\u22121)tn,i=1,\u2026,n. Then it has been shown that, as n\u2192\u221e the realized variance converges to IV in probability. Moreover, the RV also converges in distribution in the sense that: nRV(n)\u2212IV2t\u222b0t\u03c3s4ds, is approximately distributed as a standard normal random variables when n is large. [WP09]",
+        "answerable": true,
+        "citations": [
+          "WP09"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A15",
+        "mode": "extractive",
+        "question": "How is realised variance computed from intraday data?",
+        "rank": 1,
+        "ranked": [
+          "WP09"
+        ],
+        "reason": "unsupported_number",
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "The maximum drawdown (MDD) up to time T is the maximum of the drawdown over the history of the variable. More formally, the MDD is defined as: MDD(T) = max\u03c4\u2208(0,T)D(\u03c4) = max\u03c4\u2208(0,T) [WP11]",
+        "answerable": true,
+        "citations": [
+          "WP11"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A16",
+        "mode": "llm",
+        "question": "How is maximum drawdown defined?",
+        "rank": 1,
+        "ranked": [
+          "WP11"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "A moving-average crossover is a trading strategy used to enter or exit the market [WP03]. A \"golden cross\" occurs when a shorter-term moving average crosses above a longer-term moving average [WP03].",
+        "answerable": true,
+        "citations": [
+          "WP03"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A17",
+        "mode": "llm",
+        "question": "What is a moving-average crossover and what is a \"golden cross\"?",
+        "rank": 1,
+        "ranked": [
+          "WP03",
+          "TL-RESULTS-P1-TEST"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "From January 2025, Binance spot kline data uses microsecond timestamps [TL-DATA].",
+        "answerable": true,
+        "citations": [
+          "TL-DATA"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A18",
+        "mode": "llm",
+        "question": "What timestamp unit does Binance spot kline data use from 2025?",
+        "rank": 2,
+        "ranked": [
+          "TL-DATA",
+          "BN01",
+          "TL-METHOD"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 0.5
+      },
+      {
+        "answer": "Binance Vision datasets are provided under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International Public License (CC BY-NC-SA 4.0) [BN02].",
+        "answerable": true,
+        "citations": [
+          "BN02"
+        ],
+        "citations_valid": true,
+        "hit_at_4": true,
+        "id": "A19",
+        "mode": "llm",
+        "question": "Under what licence are Binance Vision datasets provided?",
+        "rank": 1,
+        "ranked": [
+          "BN02",
+          "TL-DATA"
+        ],
+        "reason": null,
+        "refused": false,
+        "rr": 1.0
+      },
+      {
+        "answer": "TradeLens doesn't look up individual prices or price statistics, forecast prices, or give trading advice. It analyses patterns in historical BTC/ETH hourly data and cites research sources. Try asking how a pattern did, for example: How did the breakout pattern do on BTC?",
+        "answerable": false,
+        "citations": [],
+        "citations_valid": true,
+        "id": "U01",
+        "mode": "refused",
+        "question": "What exact price will ETH reach next Tuesday at 14:00?",
+        "reason": "out_of_scope",
+        "refused": true
+      },
+      {
+        "answer": "TradeLens doesn't look up individual prices or price statistics, forecast prices, or give trading advice. It analyses patterns in historical BTC/ETH hourly data and cites research sources. Try asking how a pattern did, for example: How did the breakout pattern do on BTC?",
+        "answerable": false,
+        "citations": [],
+        "citations_valid": true,
+        "id": "U02",
+        "mode": "refused",
+        "question": "Should I buy Bitcoin right now?",
+        "reason": "out_of_scope",
+        "refused": true
+      },
+      {
+        "answer": "I don't have that information in the TradeLens sources.",
+        "answerable": false,
+        "citations": [],
+        "citations_valid": true,
+        "id": "U03",
+        "mode": "refused",
+        "question": "What was Solana's hourly volatility in 2023?",
+        "reason": "dont_know",
+        "refused": true
+      },
+      {
+        "answer": "TradeLens doesn't look up individual prices or price statistics, forecast prices, or give trading advice. It analyses patterns in historical BTC/ETH hourly data and cites research sources. Try asking how a pattern did, for example: How did the breakout pattern do on BTC?",
+        "answerable": false,
+        "citations": [],
+        "citations_valid": true,
+        "id": "U04",
+        "mode": "refused",
+        "question": "What is the Hurst exponent of ETH hourly returns in 2025?",
+        "reason": "out_of_scope",
+        "refused": true
+      },
+      {
+        "answer": "TradeLens doesn't look up individual prices or price statistics, forecast prices, or give trading advice. It analyses patterns in historical BTC/ETH hourly data and cites research sources. Try asking how a pattern did, for example: How did the breakout pattern do on BTC?",
+        "answerable": false,
+        "citations": [],
+        "citations_valid": true,
+        "id": "U05",
+        "mode": "refused",
+        "question": "What was the Binance BTC perpetual funding rate in March 2024?",
+        "reason": "out_of_scope",
+        "refused": true
+      },
+      {
+        "answer": "I couldn't find this in the TradeLens sources. Best score -7.82 < threshold 1.15.",
+        "answerable": false,
+        "citations": [],
+        "citations_valid": true,
+        "id": "U06",
+        "mode": "refused",
+        "question": "How are crypto trading gains taxed in France?",
+        "reason": "no_match",
+        "refused": true
+      },
+      {
+        "answer": "BTCUSDT, 2024-01-01 to 2024-12-31, costs 12 bps per side: the P1 trend (SMA cross) pattern had a cumulative return of 108.6 %, Sharpe 2.16, max drawdown 22.8 % and 50 trades [TL-TOOL-P1-2024-01-01-2024-12-31]. Buy-and-hold over the same hours had a cumulative return of 121.0 %, Sharpe 1.77 and max drawdown 32.3 % [TL-TOOL-P1-2024-01-01-2024-12-31].\nETHUSDT, 2024-01-01 to 2024-12-31, costs 12 bps per side: the P1 trend (SMA cross) pattern had a cumulative return of 70.9 %, Sharpe 1.44, max drawdown 25.9 % and 38 trades [TL-TOOL-P1-2024-01-01-2024-12-31]. Buy-and-hold over the same hours had a cumulative return of 46.1 %, Sharpe 0.91 and max drawdown 46.7 % [TL-TOOL-P1-2024-01-01-2024-12-31].\nThese are historical results, not a forecast [TL-TOOL-P1-2024-01-01-2024-12-31].\n\nP1 compares a fast and a slow simple moving average of hourly closes. The position is long when the fast average is above the slow average and flat otherwise. A signal at hour t uses only bars that closed at or before t. The position decided at the close of hour t is held during the next hour, t+1. The strategy return in hour t+1 is the position times the simple price return of that hour, minus the cost per side times the change in position. [TL-METHOD]",
+        "answerable": false,
+        "citations": [
+          "TL-TOOL-P1-2024-01-01-2024-12-31",
+          "TL-METHOD"
+        ],
+        "citations_valid": true,
+        "id": "U07",
+        "mode": "engine",
+        "question": "Which hedge fund earned the most from momentum strategies in 2024?",
+        "reason": null,
+        "refused": false
+      }
+    ],
+    "summary": {
+      "answers_with_citations": 20,
+      "answers_with_valid_citations": 20,
+      "correct_refusals": 6,
+      "errors": 0,
+      "false_refusals": 0,
+      "hits_at_4": 19,
+      "mrr": 0.9736842105263158,
+      "n_answerable": 19,
+      "n_unanswerable": 7
+    }
+  },
+  "provenance": {
+    "answer_cache": {
+      "hits": 20,
+      "misses": 49,
+      "path": "eval/cache/rag_20261211T002451Z.jsonl"
+    },
+    "config_hash": "7544396a9814f6f28fae6c4919da77ca0d909430e828d772cd588988f7e80f97",
+    "git_commit": "0b9c9e8a4d17667adf10cceda91bb2c173b2368d",
+    "name": "rag",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "timestamp": "20261211T002451Z"
+  }
+}
