@@ -141,7 +141,7 @@ def test_llm_error_is_logged_and_shown_under_extractive_answer(monkeypatch, caps
 
 
 def test_llm_error_line_redacts_secrets(monkeypatch):
-    """The visitor-facing LLM error line never shows tokens or URL credentials (CLAUDE.md: never print tokens)."""
+    """The visitor-facing LLM error line never shows tokens or URL credentials (project rule: never print tokens)."""
     app = _import_smoke(monkeypatch)
     vocab = sorted({w for d in app.DOCS for w in d["text"].lower().replace(".", " ").replace(",", " ").split()})
     app.set_embedder(FakeEmbedder(vocab))

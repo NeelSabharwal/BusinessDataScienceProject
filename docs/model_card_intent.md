@@ -72,4 +72,4 @@ clf("How can I test mean reversion without look-ahead bias?")
 
 `tradelens_meta.json` records the training-config hash, the dataset SHA-256 and the seed, so the TradeLens app can check the checkpoint's provenance.
 
-Project code: https://github.com/NeelSabharwal/tradelens-ai
+Project code: https://github.com/NeelSabharwal/BusinessDataScienceProject

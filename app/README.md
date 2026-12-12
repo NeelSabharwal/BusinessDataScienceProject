@@ -36,4 +36,4 @@ The corpus manifest credits 40 documents by licence.
 
 The licence texts are under `data/corpus/LICENSES/`.
 
-The LX papers are link-only and excluded from the packaged corpus. [Corpus manifest](data/corpus/manifest.csv) · [GitHub repository](https://github.com/NeelSabharwal/tradelens-ai)
+The LX papers are link-only and excluded from the packaged corpus. [Corpus manifest](data/corpus/manifest.csv) · [GitHub repository](https://github.com/NeelSabharwal/BusinessDataScienceProject)

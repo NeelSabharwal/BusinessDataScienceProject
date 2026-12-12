@@ -66,8 +66,8 @@ Validation figures are in-sample for parameter selection.
 
 {WAIT_NOTE}
 
-[Project repository](https://github.com/NeelSabharwal/tradelens-ai) ·
-[Data quality report](https://github.com/NeelSabharwal/tradelens-ai/blob/main/reports/data_quality.md)
+[Project repository](https://github.com/NeelSabharwal/BusinessDataScienceProject) ·
+[Data quality report](https://github.com/NeelSabharwal/BusinessDataScienceProject/blob/main/reports/data_quality.md)
 """
 
 

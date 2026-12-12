@@ -408,7 +408,7 @@ class Pipeline:
                         "title": "TradeLens method notes (TL-METHOD)",
                         "source": "TradeLens",
                         "licence": "MIT",
-                        "url": "https://github.com/NeelSabharwal/tradelens-ai/blob/main/docs/project/TL-METHOD.md",
+                        "url": "https://github.com/NeelSabharwal/BusinessDataScienceProject/blob/main/docs/project/TL-METHOD.md",
                         "score": None,
                     }
                 )
