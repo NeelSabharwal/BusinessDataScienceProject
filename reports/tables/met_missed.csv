@@ -3,8 +3,8 @@ rag_hit4,Hit@4 ≥ 16/19,met,19
 rag_mrr,MRR ≥ 0.75,met,0.9736842105263158
 rag_refusals,correct refusals ≥ 6/7,met,6
 rag_false_refusals,false refusals ≤ 2/19,met,0
-rag_graded_correct,≥ 70 % of answers graded correct,pending (grading),
-rag_invented_numbers,0 invented numbers,pending (grading),
+rag_graded_correct,≥ 70 % of answers graded correct,missed,0.3684210526315789
+rag_invented_numbers,0 invented numbers,met,0
 rag_citations,100 % valid citations,met,"{""valid"": 20, ""with_citations"": 20}"
 clf_beats_baselines,beats every baseline,met,"{""best_baseline_t2_macro_f1"": 0.6579782485972716, ""ft_t2_macro_f1"": 0.7481158909030868}"
 clf_oos_recall,`out_of_scope` recall ≥ 0.90,missed,0.5256410256410257
