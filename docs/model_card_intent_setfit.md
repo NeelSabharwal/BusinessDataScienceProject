@@ -73,4 +73,4 @@ model.predict_proba(["How can I test mean reversion without look-ahead bias?"])
 
 Columns follow the label ids above. `tradelens_meta.json` records the training-config hash, the dataset SHA-256, the model family and the seed, so the TradeLens app can check the checkpoint's provenance. `tradelens_calibration.json` holds a temperature and an out-of-scope threshold fitted on the validation split. They are used only in the project's evaluation, not by default in the app.
 
-Project code: https://github.com/NeelSabharwal/tradelens-ai
+Project code: https://github.com/NeelSabharwal/BusinessDataScienceProject
