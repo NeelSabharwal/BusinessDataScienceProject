@@ -7,19 +7,29 @@ UV := $(TOOLS)/uvenv/bin/uv
 
 .PHONY: setup test test-all lint format data download dataset results regimes regimes-v2 regression cards smoke smoke-share
 
-# Creates .venv with Python 3.12 (system python3.12 if present, else a project-local uv bootstrap; no sudo).
+# Creates .venv with Python 3.12 (no sudo). Uses the system python3.12 when it can build a venv with pip;
+# otherwise (e.g. Colab, where python3.12 has no ensurepip) it installs into that venv, or a new one, with uv: an existing `uv`, else a project-local copy.
+UV_TARGET := $(TOOLS)/uvpkg
 setup:
-	@if command -v python3.12 >/dev/null 2>&1; then \
-		python3.12 -m venv $(VENV); \
+	@set -e; \
+	if command -v python3.12 >/dev/null 2>&1 && python3.12 -m venv $(VENV) >/dev/null 2>&1 && $(PY) -m pip --version >/dev/null 2>&1; then \
 		$(PY) -m pip install -q --upgrade pip; \
 		$(PY) -m pip install -q -r requirements.txt; \
+		$(PY) -m pip install -q -e . --no-deps; \
 	else \
-		[ -x $(UV) ] || (python3 -m venv $(TOOLS)/uvenv && $(TOOLS)/uvenv/bin/pip install -q uv); \
-		[ -x $(PY) ] || UV_PYTHON_INSTALL_DIR=$(CURDIR)/$(TOOLS)/python $(UV) venv --python 3.12 $(VENV); \
-		$(UV) pip install --python $(PY) -q --index-strategy unsafe-best-match -r requirements.txt; \
-	fi
-	$(PY) -m pip install -q -e . --no-deps 2>/dev/null || $(UV) pip install --python $(PY) -q -e . --no-deps
-	@$(PY) --version
+		if command -v uv >/dev/null 2>&1; then UVBIN=uv; \
+		elif [ -x $(UV) ]; then UVBIN=$(UV); \
+		elif [ -x $(UV_TARGET)/bin/uv ]; then UVBIN=$(UV_TARGET)/bin/uv; \
+		elif python3 -c 'import ensurepip' >/dev/null 2>&1; then \
+			python3 -m venv $(TOOLS)/uvenv && $(TOOLS)/uvenv/bin/pip install -q uv; UVBIN=$(UV); \
+		else \
+			python3 -m pip install -q --target $(UV_TARGET) uv; UVBIN=$(UV_TARGET)/bin/uv; \
+		fi; \
+		[ -x $(PY) ] || UV_PYTHON_INSTALL_DIR=$(CURDIR)/$(TOOLS)/python $$UVBIN venv --python 3.12 $(VENV); \
+		$$UVBIN pip install --python $(PY) -q --index-strategy unsafe-best-match -r requirements.txt; \
+		$$UVBIN pip install --python $(PY) -q -e . --no-deps; \
+	fi; \
+	$(PY) --version
 
 # CI and default: fast tests on fixtures only.
 test:
