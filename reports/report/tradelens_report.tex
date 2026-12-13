@@ -3,7 +3,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[a4paper,top=15mm,bottom=15mm,left=18mm,right=18mm]{geometry}
+\usepackage[a4paper,top=15mm,bottom=13mm,left=18mm,right=18mm]{geometry}
 \usepackage{microtype}
 \usepackage{amsmath}
 \usepackage{booktabs}
@@ -265,24 +265,24 @@ We used Claude Code to plan, write tests and review, and Codex to implement most
   \item It knew a rule but did not test it: the CPU fallback it reviewed ran PyTorch in the Space's main process, which breaks later ZeroGPU calls.
   \item Its grading summary went stale: after the A12 change it still stated that a looser reading gives ``about 13/19, so the miss doesn't depend on the grader''; the correct figure is about 14/19, which would pass. This was copied into the README before being caught on review.
 \end{itemize}
-The models also failed: Qwen 0.5B and 1.5B ignored the citation rule, and the 3B on the live Space attributed buy-and-hold's 121.0\,\% return to the pattern and swapped the drawdowns while every number was real, so the number check passed; comparisons are now written by a code template. Our conclusion: automatic checks catch wrong numbers and missing citations, not wrong meaning, and an AI-written test is only as good as what it does not stub.
+The models failed too: the 3B on the live Space gave buy-and-hold's 121.0\,\% return to the pattern while every number was real, so the number check passed; comparisons are now written by a code template. Our conclusion: automatic checks catch wrong numbers and missing citations, not wrong meaning, and an AI-written test is only as good as what it does not stub.
 
-\textbf{Contributions} (from the repository history). \textbf{Neel Sabharwal} led the project and owns the repository and the Space: market-data pipeline, trading patterns and backtest engine, ZeroGPU deployment, the frozen test runner and the single held-out run. \textbf{Marius Rang} built the core that connects the quant engine to the assistant (market regimes, results cards, the search index, the question router and the live backtest tool) and led the final evaluation write-up: the held-out classifier comparison including the plain-prompt 7B, the results section of the README, the post-freeze fixes and this report. \textbf{Fabrice Afopa} built the fine-tuned intent classifier, the Qwen2.5 answer generation and the spelling fix. \textbf{Ylias Guetari} built the Gradio app, the Space build and the evaluation suite.
+\textbf{Contributions} (from the repository history). \textbf{Neel Sabharwal} led the project from start to finish and made most of the commits: he owns the repository and the Space, built the market-data pipeline, the trading patterns and the backtest engine, deployed the app on ZeroGPU, wrote the frozen test runner and ran the single held-out evaluation, then organised the grading, the repository clean-up and the Colab reproduction. \textbf{Marius Rang} built the core that connects the quant engine to the assistant (market regimes, results cards, the search index, the question router and the live backtest tool) and led the final evaluation write-up: the held-out classifier comparison including the plain-prompt 7B, the results section of the README, the post-freeze fixes and this report. \textbf{Fabrice Afopa} built the fine-tuned intent classifier, the Qwen2.5 answer generation and the spelling fix. \textbf{Ylias Guetari} built the Gradio app, the Space build and the evaluation suite.
 
 \begin{multicols}{2}\renewcommand{\refname}{\normalsize References}
 \begin{thebibliography}{10}\scriptsize
 \setlength{\itemsep}{0pt}
 \bibitem{lewis2020} P.~Lewis et al. Retrieval-augmented generation for knowledge-intensive NLP tasks. \emph{NeurIPS}, 2020.
 \bibitem{reimers2019} N.~Reimers and I.~Gurevych. Sentence-BERT: sentence embeddings using Siamese BERT-networks. \emph{EMNLP}, 2019.
-\bibitem{wang2020} W.~Wang et al. MiniLM: deep self-attention distillation for task-agnostic compression of pre-trained transformers. \emph{NeurIPS}, 2020.
+\bibitem{wang2020} W.~Wang et al. MiniLM: deep self-attention distillation. \emph{NeurIPS}, 2020.
 \bibitem{johnson2019} J.~Johnson, M.~Douze and H.~Jégou. Billion-scale similarity search with GPUs. \emph{IEEE Trans.\ Big Data}, 2019.
 \bibitem{nogueira2019} R.~Nogueira and K.~Cho. Passage re-ranking with BERT. arXiv:1901.04085, 2019.
 \bibitem{tunstall2022} L.~Tunstall et al. Efficient few-shot learning without prompts. arXiv:2209.11055, 2022.
 \bibitem{qwen2025} Qwen Team. Qwen2.5 technical report. arXiv:2412.15115, 2024.
-\bibitem{wilson1927} E.~B.~Wilson. Probable inference, the law of succession, and statistical inference. \emph{JASA} 22(158), 1927.
-\bibitem{mcnemar1947} Q.~McNemar. Note on the sampling error of the difference between correlated proportions. \emph{Psychometrika} 12(2), 1947.
-\bibitem{binance} Binance. Public market data, \texttt{data.binance.vision}, spot klines BTCUSDT/ETHUSDT 1\,h, 2020--2025 (CC BY-NC-SA 4.0).
-\bibitem{quantconnect} QuantConnect. Research documentation (Apache-2.0); every corpus document, version and licence is listed in \texttt{data/corpus/manifest.csv}.
+\bibitem{wilson1927} E.~B.~Wilson. Probable inference, the law of succession, and statistical inference. \emph{JASA}, 1927.
+\bibitem{mcnemar1947} Q.~McNemar. Sampling error of the difference between correlated proportions. \emph{Psychometrika}, 1947.
+\bibitem{binance} Binance. Public data, \texttt{data.binance.vision}, 1\,h klines (CC BY-NC-SA 4.0).
+\bibitem{quantconnect} QuantConnect. Research documentation (Apache-2.0). Full corpus list: \texttt{data/corpus/manifest.csv}.
 \end{thebibliography}
 \end{multicols}
 
