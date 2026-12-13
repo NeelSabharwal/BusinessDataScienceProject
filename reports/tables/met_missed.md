@@ -1,4 +1,4 @@
-Sources coord/SPEC.md §1, evaluation result JSON, test_runs.jsonl, and rag_grading_<timestamp>.csv. Split held-out test.
+Sources coord/SPEC.md §1, evaluation result JSON, test_runs.jsonl, and rag_grading_<timestamp>.csv. Split held-out test. Note on `clf_beats_baselines`: the SPEC baselines are B0–B4 (Qwen 0.5B/1.5B prompts); every classifier row, including the plain-prompt 7B comparison, is in classifier_test.md.
 
 | id | spec_text | status | value |
 | --- | --- | --- | --- |
