@@ -95,6 +95,62 @@ def _quant_tables(cfg: dict, out_dir: Path, results_dir: Path, run_log: Path) ->
     return written
 
 
+def _p_value(p: float | None) -> str:
+    if p is None:
+        return ""
+    return "<0.001" if p < 0.001 else f"{p:.3f}"
+
+
+def _classifier_role(model: str) -> str:
+    if model.startswith("FT"):
+        return "fine-tuned SetFit (graded model)"
+    if model.startswith("CMP B4"):
+        return "plain-prompt comparison (not a SPEC baseline)"
+    if model.startswith("CMP"):
+        return "fine-tuned comparison"
+    return "SPEC baseline"
+
+
+def _classifier_test_table(results_dir: Path, run_log: Path) -> tuple[pd.DataFrame, str] | None:
+    """All classifier rows of the held-out run side by side, prompt comparisons included."""
+    result = targets.latest_result(results_dir, "classifier", ledger=testrun.read_log(run_log))
+    if result is None:
+        return None
+    payload = result["payload"]
+    intervals = {row["model"]: row for row in payload.get("intervals", [])}
+    rows = []
+    for row in payload.get("table", []):
+        interval = intervals.get(row["model"], {})
+        low, high = interval.get("macro_f1_lo"), interval.get("macro_f1_hi")
+        rows.append(
+            {
+                "model": row["model"],
+                "role": _classifier_role(row["model"]),
+                "hard_macro_f1": round(row["t2_macro_f1"], 3),
+                "hard_macro_f1_95ci": f"{low:.3f}–{high:.3f}" if low is not None and high is not None else "",
+                "mcnemar_p_vs_ft42": _p_value(interval.get("mcnemar_vs_reference_p")),
+                "hard_oos_recall": round(row["t3_oos_recall"], 3),
+                "outsider_macro_f1": round(row["o_macro_f1"], 3),
+                "outsider_oos_recall": round(row["o_oos_recall"], 3),
+                "synthetic_test_macro_f1": round(row["t1_macro_f1"], 3),
+            }
+        )
+    table = pd.DataFrame(rows)
+    ft = table.loc[table["model"].str.startswith("FT"), "hard_macro_f1"].mean()
+    prompt = table.loc[table["model"].str.startswith("CMP B4"), "hard_macro_f1"]
+    caption = (
+        f"Source classifier_{result['provenance']['timestamp']}.json."
+        " Split held-out test: hard = 156 hand-written questions, outsider = 81 questions, synthetic test = 221 rows."
+        " 95 % bootstrap interval for hard macro-F1; McNemar exact test against the FT seed-42 model."
+    )
+    if not prompt.empty and prompt.max() > ft:
+        caption += (
+            f" The SPEC target `clf_beats_baselines` compares with B0–B4 only; the plain-prompt 7B comparison scores"
+            f" higher than the fine-tuned mean ({prompt.max():.3f} vs {ft:.3f})."
+        )
+    return table, caption
+
+
 def build(cfg: dict, out_dir: str | Path) -> list[Path]:
     """Write report tables from saved artifacts, including train and validation event studies."""
     out_dir = Path(out_dir)
@@ -145,16 +201,20 @@ def build(cfg: dict, out_dir: str | Path) -> list[Path]:
         table = pd.DataFrame(rows).convert_dtypes() if rows else pd.DataFrame(columns=["section"])
         written.extend(_write_table(out_dir, "ablation_dev", table, f"Source {ablation_path.name}. Split dev."))
 
-    target_rows = targets.met_missed(results_dir, grades_dir, run_log=run_log)
-    written.extend(
-        _write_table(
-            out_dir,
-            "met_missed",
-            pd.DataFrame(target_rows),
-            "Sources coord/SPEC.md §1, evaluation result JSON, "
-            f"{run_log.name}, and rag_grading_<timestamp>.csv. Split held-out test.",
-        )
+    met_missed_caption = (
+        "Sources coord/SPEC.md §1, evaluation result JSON, "
+        f"{run_log.name}, and rag_grading_<timestamp>.csv. Split held-out test."
     )
+    classifier_test = _classifier_test_table(results_dir, run_log)
+    if classifier_test is not None:
+        table, caption = classifier_test
+        written.extend(_write_table(out_dir, "classifier_test", table, caption))
+        met_missed_caption += (
+            " Note on `clf_beats_baselines`: the SPEC baselines are B0–B4 (Qwen 0.5B/1.5B prompts);"
+            " every classifier row, including the plain-prompt 7B comparison, is in classifier_test.md."
+        )
+    target_rows = targets.met_missed(results_dir, grades_dir, run_log=run_log)
+    written.extend(_write_table(out_dir, "met_missed", pd.DataFrame(target_rows), met_missed_caption))
     return written
 
 
