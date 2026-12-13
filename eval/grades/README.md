@@ -1,6 +1,6 @@
 # Held-out evaluation grading
 
-How the grades were made (team choice, 13 Dec 2026): the sheets are too long to grade fully by hand next to the other annotation work, so an AI assistant (Claude) proposed every grade using the fixed rule below, and the team checked them. Each note says "Draft by Claude, owner to confirm"; the owner changed A12 from `wrong` (the draft grade) to `correct`. The report states this.
+How the grades were made (team choice, 13 Dec 2026): the sheets are too long to grade fully by hand next to the other annotation work, so an AI assistant (Claude) proposed every grade using the fixed rule below, and the team checked them. Each note says "Draft by Claude, owner to confirm"; for A12 the AI draft graded the answer `wrong` (incomplete rather than false: it names who developed the Donchian channel but none of the key points), and the owner graded it `correct`. The report states this.
 
 Result on the held-out run `rag_20261211T002451Z`: 8 of 19 answerable questions `correct`, 11 `partial`, 0 `wrong`; 6 of 7 unanswerable questions correctly refused (U07 answered with a results card instead of refusing). The strict rule gives 8/19 (42 %). A looser pass (main point covered) would give about 14/19 (74 %), which would meet the 70 % target, so the outcome depends on the grading rule. We report the rule fixed before grading (all key points covered = `correct`): 8/19, missed.
 
