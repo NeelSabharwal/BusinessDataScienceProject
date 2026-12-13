@@ -452,13 +452,13 @@ class Pipeline:
         if stage.refusal == "retrieval_unavailable":
             return "refused", "Source retrieval is unavailable right now. Please try again.", stage.refusal
         if stage.refusal == "no_match":
-            # 13 Dec 2026: no scores in the visitor-facing refusal. The red-team scorer counted the printed score and
-            # threshold as invented numbers; stage.best_score still reaches the sources table and the logs.
             answer = NOT_FOUND
             if stage.best_score is None:
                 answer += " No passages were retrieved."
+                if self.tau is not None:
+                    answer += f" Threshold: {self.tau:.2f}."
             else:
-                answer += " No passage was close enough to the question to answer it."
+                answer += f" Best score {stage.best_score:.2f} < threshold {self._retrieval_threshold:.2f}."
             return "refused", answer, stage.refusal
 
         for card_id, text in stage.cards.items():

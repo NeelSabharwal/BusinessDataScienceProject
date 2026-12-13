@@ -51,7 +51,7 @@ Targets were fixed in [coord/SPEC.md](coord/SPEC.md) §1 before any test run. Fu
 Two notes we want to be upfront about:
 
 - **A plain prompt beats the fine-tuned classifier.** Qwen2.5-7B with a plain zero-shot prompt (no training) scores 0.809 macro-F1 on the hard set against 0.748 for SetFit (McNemar p = 0.14, so not a clear difference either way). It is a comparison row, not one of the baselines planned in [coord/SPEC.md](coord/SPEC.md), so the target above is still "met" as defined. We keep SetFit in the app because it runs on CPU in about 6 ms per question; the 7B needs a GPU. All rows: [reports/tables/classifier_test.md](reports/tables/classifier_test.md).
-- **The 11 red-team "invented numbers" are the refusal message itself.** Every flagged number is the retrieval score and threshold that the refusal printed at test time ("I couldn't find this… Best score -7.28 < threshold 1.15"). No answer stated a made-up fact, but the target is missed as measured. Fixed after the test run (13 Dec): the refusal text no longer prints scores. The sealed test was not re-run, so the table keeps the measured result.
+- **The 11 red-team "invented numbers" are the refusal message itself.** Every flagged number is the retrieval score and threshold that the refusal printed at test time ("I couldn't find this… Best score -7.28 < threshold 1.15"). No answer stated a made-up fact, but the target is missed as measured. Dropping the scores from the refusal text would fix it, but the scores are required by acceptance criterion AC6.2 in [coord/SPEC.md](coord/SPEC.md), so that change is left to the team.
 
 RAG grades were proposed by an AI assistant with a fixed rule and checked by the team; see [eval/grades/README.md](eval/grades/README.md).
 
