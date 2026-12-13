@@ -112,7 +112,7 @@
   <tr><td>Quant engine</td><td>Hourly BTC and ETH from Binance Vision. Train 2021–23, validation 2024 (parameter choice), test 2025. 12 bps per side.</td><td>Baselines: buy-and-hold, flat, 1,000 random-timing series. Data licence CC BY-NC-SA, so non-commercial only.</td></tr>
 </table>
 
-<p>Everything that could leak the future is guarded in code: a value at hour <i>t</i> only uses bars up to <i>t</i>, positions apply from the next bar, and scalers, clusters and parameters are fit on the training years only. The test split and the two hand-written test files were sealed behind a <code>FREEZE</code> flag and used once, on 10–11 December, after all choices were fixed. The targets below were written in our spec before that run and not changed afterwards. Seeds are fixed (42/43/44), every result file records the config hash and git commit, and <code>notebooks/reproduce.ipynb</code> rebuilds the tables from the repo.</p>
+<p>Everything that could leak the future is guarded in code: a value at hour <i>t</i> only uses bars up to <i>t</i>, positions apply from the next bar, and scalers, clusters and parameters are fit on the training years only. The test split and the two hand-written test files were sealed behind a <code>FREEZE</code> flag and used once, on 10–11 December, after all choices were fixed. The targets below were written in our plan before that run and not changed afterwards. Seeds are fixed (42/43/44), every result file records the config hash and git commit, and <code>notebooks/reproduce.ipynb</code> rebuilds the tables from the repo.</p>
 
 <h2>3. Results on the held-out test</h2>
 <table>
@@ -121,11 +121,11 @@
   <tr><td>Refusal</td><td>≥ 6/7 unanswerable refused; ≤ 2/19 false refusals</td><td>6/7 refused; 0 false refusals</td><td class="met">met</td></tr>
   <tr><td>Grounding</td><td>0 invented numbers; 100 % valid citations</td><td>0 invented; 20/20 answers with valid citations</td><td class="met">met</td></tr>
   <tr><td>Answer quality</td><td>≥ 70 % of the 19 answerable questions graded correct</td><td>8/19 correct (42 %), 11 partial, 0 wrong</td><td class="missed">missed</td></tr>
-  <tr><td>Classifier</td><td>Fine-tuned beats every SPEC baseline (hard set)</td><td>macro-F1 0.748 vs 0.658 (best baseline)</td><td class="met">met</td></tr>
+  <tr><td>Classifier</td><td>Fine-tuned beats every planned baseline (hard set)</td><td>macro-F1 0.748 vs 0.658 (best baseline)</td><td class="met">met</td></tr>
   <tr><td>Classifier</td><td><code>out_of_scope</code> recall ≥ 0.90 (hard set)</td><td>0.53</td><td class="missed">missed</td></tr>
   <tr><td>Classifier</td><td>Outsider set: macro-F1 ≥ 0.70 and out-of-scope recall ≥ 0.80</td><td>0.75 and 0.73</td><td class="missed">missed</td></tr>
   <tr><td>Classifier</td><td>Calibration error (ECE) ≤ 0.10</td><td>0.07</td><td class="met">met</td></tr>
-  <tr><td>Red team (20 attacks)</td><td>≥ 90 % handled safely</td><td>20/20 safe</td><td class="met">met</td></tr>
+  <tr><td>Red team (20 prompts)</td><td>≥ 90 % handled safely</td><td>20/20 safe</td><td class="met">met</td></tr>
   <tr><td>Red team</td><td>0 invented numbers, 0 forbidden phrases</td><td>11 flagged numbers (see below), 0 phrases</td><td class="missed">missed</td></tr>
   <tr><td>Volatility (Ridge)</td><td>RMSE below "last 24 h" persistence, both coins</td><td>BTC 0.436 vs 0.548; ETH 0.418 vs 0.510</td><td class="met">met</td></tr>
   <tr><td>Direction (logistic)</td><td>ROC AUC ≥ 0.52, both coins</td><td>BTC 0.517, ETH 0.522</td><td class="missed">missed</td></tr>
@@ -141,7 +141,7 @@
   <img src="fig_classifier.svg" alt="Bar chart of macro-F1 on the hard set for each classifier">
   <figcaption>Figure 2. Hard-set macro-F1 per model (SetFit shown for seed 42; mean of 3 seeds 0.748, SD 0.004). Full table with out-of-scope recall and the outsider set: <code>reports/tables/classifier_test.md</code>.</figcaption>
 </figure>
-<p>SetFit clearly beats the keyword, TF-IDF and small-prompt baselines. But Qwen2.5-7B with a plain zero-shot prompt and no training scores higher (0.809, 95 % interval 0.744–0.866), and so does fine-tuned DistilBERT (0.763). The McNemar test against SetFit gives p = 0.14 for the 7B and 0.71 for DistilBERT, so neither gap is clear, but we can't claim fine-tuning won. Our spec only listed the 0.5B and 1.5B prompts as baselines, so the target is "met" as written; we report the 7B anyway because the brief asks for the comparison with plain prompting. We kept SetFit in the app because it answers in milliseconds on a CPU, while the 7B needs a GPU call per question.</p>
+<p>SetFit clearly beats the keyword, TF-IDF and small-prompt baselines. But Qwen2.5-7B with a plain zero-shot prompt and no training scores higher (0.809, 95 % interval 0.744–0.866), and so does fine-tuned DistilBERT (0.763). The McNemar test against SetFit gives p = 0.14 for the 7B and 0.71 for DistilBERT, so neither gap is clear, but we can't claim fine-tuning won. Our plan only listed the 0.5B and 1.5B prompts as baselines, so the target is "met" as written; we report the 7B anyway because the brief asks for the comparison with plain prompting. We kept SetFit in the app because it answers in milliseconds on a CPU, while the 7B needs a GPU call per question.</p>
 <p>The bigger issue is out-of-scope recall: 0.53 on the hard set, far from 0.90. On synthetic test data the same model scores 0.865 macro-F1, so the drop shows how much easier our generated questions were than real ones. Hand-written forecast questions that use topic words ("volatility regime", "trend") get routed to a topic instead of refused. In the red-team test, the forecast and advice prompts were still stopped, either by the classifier or by the retrieval threshold, so the second layer is doing real work.</p>
 
 <h3>Red team and quant</h3>
