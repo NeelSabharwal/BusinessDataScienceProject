@@ -33,7 +33,7 @@ The 2025 test split and the sealed evaluation inputs (`eval/rag_test.yaml`, `dat
 
 ## Results on the held-out test
 
-Targets were fixed in [coord/SPEC.md](coord/SPEC.md) §1 before any test run. Full table: [reports/tables/met_missed.md](reports/tables/met_missed.md). Write-up: [reports/report.pdf](reports/report.pdf).
+Targets were fixed in [coord/SPEC.md](coord/SPEC.md) §1 before any test run. Full table: [reports/tables/met_missed.md](reports/tables/met_missed.md).
 
 | Part | Target | Result | Status |
 | --- | --- | --- | --- |
