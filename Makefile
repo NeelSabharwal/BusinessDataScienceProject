@@ -2,6 +2,10 @@
 SHELL := /bin/bash
 VENV := .venv
 PY := $(VENV)/bin/python
+# Colab sets MPLBACKEND to its inline backend, which the project venv does not have; figures are written to files.
+export MPLBACKEND := Agg
+# Colab also sets PYTHONPATH to its own packages; keep them out of the project venv.
+unexport PYTHONPATH
 TOOLS := .tools
 UV := $(TOOLS)/uvenv/bin/uv
 
