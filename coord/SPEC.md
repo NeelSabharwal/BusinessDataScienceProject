@@ -45,7 +45,7 @@ Every headline proportion is reported with a 95 % Wilson interval, and every mac
 | Host | Atul's HF account `NeelSabharwal` (PRO since 4 Dec 2026; PRO can host up to 10 ZeroGPU Spaces). | Atul creates the Space once (SDK Gradio, hardware ZeroGPU, public) and a fine-grained write token scoped to that Space and the model repo, stored as a GitHub repo secret. Agents never see the token. |
 | Agents | Claude Code (planner/reviewer) and Codex (implementer) | Planning, implementation and review under the owner's rules. Never deploy, publish, merge or run test-split evaluation without the owner. |
 
-Team: Neel Sabharwal, Marius Rang, Ylias Guetari, Fabrice Afopa.
+Team: Neel Sabharwal, Marius Rang, Ylias Guetari, Fabrice Afopa. In these project notes, "Atul" and "the owner" refer to Neel Sabharwal (GitHub `NeelSabharwal`), who owns the repository and the Space.
 
 ## 3. Core flows
 

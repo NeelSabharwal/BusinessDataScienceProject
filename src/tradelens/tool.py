@@ -51,7 +51,8 @@ class ToolCard(NamedTuple):
 REFUSALS: dict[str, str] = {
     "unsupported_symbol": "The backtest tool covers BTC and ETH only.",
     "sealed_period": (
-        "Backtests on 2025 aren't available yet: that year is held out for the project's final evaluation."
+        "The live backtest tool covers the training and validation years only. 2025 is our held-out test year, "
+        "evaluated once with fixed parameters: ask about the 2025 test results to see those results cards."
     ),
     "out_of_range": "That period is outside the dates the backtest tool covers (the training and validation years).",
     "relative_period": (
