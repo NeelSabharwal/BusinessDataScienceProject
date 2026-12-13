@@ -1,6 +1,8 @@
 # Held-out evaluation grading
 
-The project owner fills in both sheets by hand.
+How the grades were made (team choice, 13 Dec 2026): the sheets are too long to grade fully by hand next to the other annotation work, so an AI assistant (Claude) proposed every grade using the fixed rule below, and the team checked them. Each note says "Draft by Claude, owner to confirm"; the owner changed A12 from `partial` to `correct`. The report states this.
+
+Result on the held-out run `rag_20261211T002451Z`: 8 of 19 answerable questions `correct`, 11 `partial`, 0 `wrong`; 6 of 7 unanswerable questions correctly refused (U07 answered with a results card instead of refusing). The strict rule gives 8/19 (42 %). A looser pass (main point covered) gives about 13/19 (68 %). Both are under the 70 % target, so the missed status does not depend on how strict the grader is.
 
 Each RAG run creates its own `rag_grading_<timestamp>.csv`. Grade each answer against the listed key points and cited evidence. The target report uses the sheet whose timestamp matches the latest published RAG run in the ledger.
 
