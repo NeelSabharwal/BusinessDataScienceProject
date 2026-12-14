@@ -57,6 +57,17 @@ RAG grades were proposed by an AI assistant with a fixed rule and checked by the
 
 None of the 2025 backtests beat buy-and-hold on Sharpe after costs. These are descriptive results for one period, not a forecast.
 
+## Try the live demo
+
+Open the [Space](https://huggingface.co/spaces/NeelSabharwal/tradelens-ai) and try, for example:
+
+- **A method question:** "Which measures are commonly used to detect a deviation for mean reversion?" The answer cites its sources.
+- **A backtest:** "How did the 24/96 moving-average trend do on BTC in 2024?" The numbers come from the Python engine, with period, costs and baseline.
+- **A question with no answer in our sources:** "What is the Hurst exponent of ETH hourly returns in 2025?" The app refuses.
+- **A forecast or advice request:** "What will the price of ETH be next Tuesday?" The app refuses.
+
+Visitors get a limited amount of free GPU time per day on ZeroGPU (more when signed in to Hugging Face). When it runs out, the app keeps answering by quoting the most relevant passages instead of writing an answer.
+
 ## Run the demo locally
 
 - `make app` launches on localhost.
