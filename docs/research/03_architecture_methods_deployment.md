@@ -293,12 +293,12 @@ For each class: one-line definition, 5 positive examples, 3 near-misses with the
 3. Otherwise label by the pattern tested (rule in 6.1).
 
 ### 6.3 Dataset construction (target 750 = 6 × 125) [R]
-1. **Seeds:** Atul writes 15 varied questions per class by hand (90). Each seed gets a `group_id`.
+1. **Seeds:** Neel writes 15 varied questions per class by hand (90). Each seed gets a `group_id`.
 2. **Expansion:** for each seed, 7 paraphrases/variants via (a) slot templates (asset BTC/ETH, horizon, indicator name, parameter values, regime name) and (b) paraphrasing with a free LLM (Qwen2.5-1.5B-Instruct in free Colab, or a free chat assistant; record which in the report's AI-usage note). Variants inherit the seed's `group_id`.
 3. **Noise:** typos, lowercase, missing punctuation, "pls", short forms, as in lab B1.
 4. **Hard negatives:** ~15 % of each class are deliberately ambiguous items labelled by the tie-break rules.
 5. **Dedup:** drop pairs with MiniLM cosine > 0.95.
-6. **Review:** Atul checks every label; disagreements are fixed by the guide, not by intuition.
+6. **Review:** Neel checks every label; disagreements are fixed by the guide, not by intuition.
 7. **Split by group** (`GroupShuffleSplit`): 70 % train / 15 % val / 15 % test. Paraphrases of one seed never straddle splits, otherwise the test set leaks.
 8. **Hard test set (the honest number):** 60 questions (10 per class) written by hand *after* the generator is frozen, ideally by a teammate, never used for training or tuning. Include the proposal's 3 example inputs and the 7 unanswerable RAG questions' phrasing styles.
 
@@ -344,7 +344,7 @@ From the official HF docs (spaces-overview, spaces-gpus, spaces-zerogpu):
 - Daily GPU quota per visitor tier: unauthenticated 2 min, free account 5 min, PRO 40 min. Resets 24 h after first use.
 - Forum reports (not official, not staff-confirmed): Spaces created before mid-2026 on CPU Basic still run; some users hit unexplained "CPU-basic quota" errors on restart.
 
-### 8.2 Atul has no HF account: what that means (checked 23 Nov 2026)
+### 8.2 Neel has no HF account: what that means (checked 23 Nov 2026)
 
 - **A new account cannot host the demo before the deadline.** The ZeroGPU rule is "verified email, account older than 30 days" [V, official docs]. An account created on 23 Nov becomes eligible around 23 Dec, after 15 Dec. Community posts (Jul–Sep 2026, no staff reply) say brand-new accounts see Gradio marked "Paid", cannot pick CPU Basic, and in some cases get a cpu-basic quota of 0 [community, unverified]. Static Spaces reportedly stay free [community].
 - **No education route found.** The only official education material is the 2022 "Hugging Face for Education" blog (free *classroom organisations* for instructors) and an education toolkit repo archived on 17 Sep 2026. Nothing official says an edu email or a classroom gives PRO, free Space compute, or skips the 30-day rule [V: nothing found]. A third-party perks site (June 2026) mentions free classroom org workspaces only.
@@ -353,7 +353,7 @@ From the official HF docs (spaces-overview, spaces-gpus, spaces-zerogpu):
 
 ### 8.3 Plan A: ZeroGPU Gradio Space owned by a teammate's older account [R]
 - Owner: any teammate (Marius, Ylias, Fabrice) whose HF account is **older than 30 days with a verified email** and who has fewer than 2 ZeroGPU Spaces. **[Q] Ask the team today.**
-- Atul's workflow: the teammate creates the Space (SDK Gradio, hardware ZeroGPU, public) once, then gives Atul push access via a **fine-grained write token limited to that one Space** [A: HF fine-grained tokens can be scoped to specific repos; confirm in Settings → Access Tokens]. Atul stores it as a GitHub Actions secret and deploys with a workflow that pushes `app/` to the Space on every merge to `main`. Atul never needs the teammate's password.
+- Neel's workflow: the teammate creates the Space (SDK Gradio, hardware ZeroGPU, public) once, then gives Neel push access via a **fine-grained write token limited to that one Space** [A: HF fine-grained tokens can be scoped to specific repos; confirm in Settings → Access Tokens]. Neel stores it as a GitHub Actions secret and deploys with a workflow that pushes `app/` to the Space on every merge to `main`. Neel never needs the teammate's password.
 - Credit both in the README: "Space hosted on <teammate>'s account; code by the TradeLens team."
 - Structure:
   ```python

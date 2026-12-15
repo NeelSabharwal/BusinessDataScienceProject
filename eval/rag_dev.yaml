@@ -1,5 +1,5 @@
 # Revised dev set for T3.6, prepared 4 Dec 2026 from three model reviews of rag_dev.proposed.yaml.
-# Owner-approved by Atul on 4 Dec 2026 (all 26 questions approved as is).
+# Owner-approved by Neel on 4 Dec 2026 (all 26 questions approved as is).
 # Written without reading eval/rag_test.yaml. Every gold doc ID was checked against data/corpus/manifest.csv
 # and the indexed project docs (TL-METHOD, TL-DATA). Hit@k counts a hit if ANY gold doc is in the top k.
 version: 2

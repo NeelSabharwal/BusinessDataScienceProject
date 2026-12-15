@@ -214,7 +214,7 @@ Classic references to cite in the report only (not in the corpus, not free to re
 
 `scripts/build_corpus.py` (to be written) does:
 1. QuantConnect: `git clone --depth 1` both repos, `git checkout` the pinned commits (Documentation `ea9b5a5`, Research `d89cf67`), read the listed paths, strip `<pre>` code blocks, PHP blocks and HTML tags; for notebooks keep markdown cells only.
-2. Wikipedia: call the REST/Action API (e.g. `https://en.wikipedia.org/w/api.php?action=query&prop=extracts|revisions&explaintext=1&titles=...`), store plain text plus `revid`, set a descriptive User-Agent with no personal email. [A] API reachable from Atul's machine; it was not reachable from the research container.
+2. Wikipedia: call the REST/Action API (e.g. `https://en.wikipedia.org/w/api.php?action=query&prop=extracts|revisions&explaintext=1&titles=...`), store plain text plus `revid`, set a descriptive User-Agent with no personal email. [A] API reachable from Neel's machine; it was not reachable from the research container.
 3. arXiv AX01–AX04: download the HTML version of the pinned version, extract text, drop references section.
 4. Binance: copy README and terms from the cloned repo.
 5. Write `data/corpus/{doc_id}.txt` + `data/corpus/manifest.csv` with every column of the register + `sha256` of the text.

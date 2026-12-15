@@ -220,7 +220,7 @@ def group_split(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
 def _owner_seeds_path(cfg: dict) -> Path:
     path = _REPO_ROOT / cfg["intents"]["seeds"]
     if not path.is_file():
-        raise FileNotFoundError(f"Intent seeds are missing at {path}. The owner (Atul, T2.9) must supply them.")
+        raise FileNotFoundError(f"Intent seeds are missing at {path}. The owner (Neel, T2.9) must supply them.")
     return path
 
 

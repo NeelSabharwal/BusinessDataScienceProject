@@ -1,4 +1,4 @@
-# DRAFT dev set proposed by Claude Code on 4 Dec 2026 for T3.6 (owner task). Not the owner's set until Atul reviews it
+# DRAFT dev set proposed by Claude Code on 4 Dec 2026 for T3.6 (owner task). Not the owner's set until Neel reviews it
 # and saves it as eval/rag_dev.yaml. Written from the doc 02 §B2 register coverage column only, BEFORE
 # eval/rag_test.yaml was created, so it was not shaped by the test questions. Dev may be used freely (τ, k, chunking).
 version: 1

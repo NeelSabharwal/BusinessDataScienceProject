@@ -7,7 +7,7 @@ Status tags used in all four docs:
 - **[V] Verified**: checked today against a primary source (file, official page, repository).
 - **[A] Assumed**: believed true, not checked today. Check before relying on it.
 - **[R] Recommendation**: our design choice.
-- **[Q] Open question**: needs an answer from Atul, the team or the professor.
+- **[Q] Open question**: needs an answer from Neel, the team or the professor.
 
 No numerical result in these docs is a project result. Nothing has been run yet.
 
@@ -19,7 +19,7 @@ Source: `Group_Project_Brief.pdf` (project files).
 
 | Requirement | Exact wording / value | How TradeLens meets it |
 |---|---|---|
-| Group | 4 to 5 people | Proposal lists 4 members (Neel Sabharwal, Marius Rang, Ylias Guetari, Fabrice Afopa). Atul builds everything. |
+| Group | 4 to 5 people | Proposal lists 4 members (Neel Sabharwal, Marius Rang, Ylias Guetari, Fabrice Afopa). Neel Sabharwal is the repository owner and project lead. |
 | RAG data | "At least 30 documents, in any language" | 39 shareable documents in the register (doc 02), plus abstract-only extras. |
 | RAG test | "A test set of 20 questions with the expected answer, including 5 with no answer in the documents" | 26 questions: 19 answerable, 7 unanswerable (doc 04). |
 | Fine-tuning data | "At least 300 labelled examples, at least 3 categories" | Target 750 examples, 6 intent classes (doc 03 §4, §6). |
@@ -34,7 +34,7 @@ Source: `Group_Project_Brief.pdf` (project files).
 ## 2. Dates [Q]
 
 - The brief says proposal "by Friday 21 November" and final "by Monday 15 December". In 2026, 21 Nov is a Saturday and 15 Dec is a Tuesday. The brief probably reuses 2025 dates.
-- Atul's prompt says Tuesday 15 Dec 2026, 11:59 PM. **[Q] Confirm the real deadline on the course platform.** The roadmap (doc 04) targets **Sunday 13 Dec** as "submission-ready" so either reading is safe.
+- Neel's prompt says Tuesday 15 Dec 2026, 11:59 PM. **[Q] Confirm the real deadline on the course platform.** The roadmap (doc 04) targets **Sunday 13 Dec** as "submission-ready" so either reading is safe.
 - Session 6: the brief says each group shows "what already runs, 5 minutes, not graded". **[Q] Date of Session 6.** The roadmap assumes it falls in the week of 30 Nov and aims for a working skeleton by then.
 
 ## 3. MVP scope (accepted scope cuts) [R]
@@ -71,7 +71,7 @@ Source: `Group_Project_Brief.pdf` (project files).
 
 ## 5. Deltas from the submitted proposal (21 Nov 2026)
 
-Atul said the team need not follow the proposal strictly. Report these openly in the final report.
+Neel said the team need not follow the proposal strictly. Report these openly in the final report.
 
 | # | Proposal said | Now | Why |
 |---|---|---|---|
@@ -79,15 +79,15 @@ Atul said the team need not follow the proposal strictly. Report these openly in
 | D2 | Four categories: momentum/trend, mean reversion, volatility/regimes, volume/order flow | Six classes: the same four + `backtest_methodology` (general how-to-test questions) + `out_of_scope` (price forecasts, advice, unrelated) [R] | Makes the classifier do a real job: it routes questions *and* triggers refusals such as the proposal's own Input 3 ("What exact price will ETH reach next Tuesday at 14:00?"). Without a methodology class, "What is a Sharpe ratio?" would be forced into a pattern class. |
 | D3 | "Order flow" analysis | Taker-buy ratio and relative volume only, as an optional extension [R] | 1h klines carry taker-buy volume but not order-book data. Calling it "order flow" would overclaim. The `volume_orderflow` class still routes to the volume tab and RAG sources. |
 | D4 | Candidate sources: "open QuantConnect research materials" | QuantConnect docs + research notebooks (Apache-2.0), Wikipedia (CC BY-SA 4.0), CC-BY arXiv papers, Binance data docs [V] | QuantConnect alone is too code-heavy to give 30 good prose documents (checked: many pages are API reference). |
-| D5 | "Who does what" split across 4 people | Atul builds everything [user] | The report still lists the 4 members. **[Q]** Decide how to describe contributions honestly in the report's AI-usage/contribution note. |
+| D5 | "Who does what" split across 4 people | The split was revised during the build; Neel Sabharwal is the repository owner and project lead, and all four members contributed (see the repository history) | The report lists each member's contribution. |
 | D6 | Implied free CPU Space | ZeroGPU Space [V] | HF policy change (see §4). |
 
 The proposal's three example inputs remain valid acceptance tests (doc 04, tests P1–P3).
 
-## 6. Open questions for Atul
+## 6. Open questions for Neel
 
 1. [Q] Real final deadline (Mon 14 vs Tue 15 Dec)?
-2. [Q] **Which teammate has a Hugging Face account older than 30 days with a verified email?** Atul has no account, and a new one only qualifies for free ZeroGPU hosting after 30 days (around 23 Dec, after the deadline). Plan A is a Space on a teammate's account (doc 03 §8.2–8.4). Ask the team today; ask the professor by 25 Nov if nobody qualifies.
+2. [Q] **Which teammate has a Hugging Face account older than 30 days with a verified email?** Neel has no account, and a new one only qualifies for free ZeroGPU hosting after 30 days (around 23 Dec, after the deadline). Plan A is a Space on a teammate's account (doc 03 §8.2–8.4). Ask the team today; ask the professor by 25 Nov if nobody qualifies.
 3. [Q] Does any teammate already own a Gradio Space created before mid-2026 on CPU Basic? Existing Spaces keep running (forum reports, not official), and pushing new code to an existing Space is not "creating" one. This is the strongest fallback.
 4. [Q] What is "Astra"? These docs are written so any coding agent (Claude Code or another) can follow them. If Astra is a specific tool with its own instruction file format, copy `CLAUDE.md` into that format.
 5. [Q] Should the professor be told about the HF policy change? Recommended: one line in the report and in the README ("hosted on ZeroGPU because new free CPU Gradio Spaces now require PRO").

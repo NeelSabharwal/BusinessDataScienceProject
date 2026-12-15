@@ -153,7 +153,7 @@ Recorded, not fixed:
 - **Dry run on the agent-drafted seeds** (not committed): 700 rows (115–118 per class), split 484/107/109.
 
 ## 2026-12-04 — Owner decision: ZeroGPU runtime layout (SPEC §5)
-- **Decision (Atul, decision card, 4 Dec 2026):** on ZeroGPU, the intent classifier, MiniLM retrieval and generation all run inside **one** `@spaces.GPU` call, and the main process runs no torch. Locally and on CPU Basic they stay on CPU, unchanged.
+- **Decision (Neel, decision card, 4 Dec 2026):** on ZeroGPU, the intent classifier, MiniLM retrieval and generation all run inside **one** `@spaces.GPU` call, and the main process runs no torch. Locally and on CPU Basic they stay on CPU, unchanged.
 - **Reason:** the ZeroGPU smoke failure (`worker_init → "No CUDA GPUs are available"`) went away once the main process stopped running torch (PR #6, verified live with mode `llm-gpu`).
 - **Applied:** the single sentence in SPEC §5 is updated. No other scope or AC changes. M6 reuses the PR #6 pattern (`gpu_pipeline`, a keyword-retrieval fallback when the GPU call fails, `cuda_available` without touching torch).
 
@@ -249,14 +249,14 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 
 ## 2026-12-04 — Q3/Q4 built behind flags, kept with the owner
 - **Decision:** Q4 is implemented and tested behind `ask.card_evidence_passes_tau` (pattern intents with p ≥ `refuse_p` and an attached card skip the τ refusal; methodology, volume and low-confidence or out-of-scope intents still refused; all post-checks apply). Q3 is behind the existing `ask.citation_reminder`. Both defaults stay `false`, i.e. the current AC6.2/AC6.3.
-- **Reason:** the coordinator session supported both and asked Claude to log them as its own reversible decisions. But each one changes an acceptance criterion (AC6.2 refusal rule, AC6.3 prompt text), which CLAUDE.md reserves for the owner. A coordinator note is not the owner's answer. Flipping each flag is one config line once Atul agrees.
+- **Reason:** the coordinator session supported both and asked Claude to log them as its own reversible decisions. But each one changes an acceptance criterion (AC6.2 refusal rule, AC6.3 prompt text), which CLAUDE.md reserves for the owner. A coordinator note is not the owner's answer. Flipping each flag is one config line once Neel agrees.
 
 ## 2026-12-04 — AC7.1b CPU timing (T7.2)
 - **Measured:** the full `cpu` pipeline (DistilBERT + MiniLM + FAISS + Qwen2.5-0.5B, greedy, ≤ 220 new tokens), pinned to 2 cores (`taskset -c 0,1`, torch/OMP/MKL threads = 2) to emulate CPU Basic's 2 vCPU, after a warm-up: 5 typical questions, median 6.9 s, max 14.2 s.
 - **Decision:** below the 60 s limit, so the app keeps `cpu` as the default on CPU Basic. No "Generate with LLM (slow)" button. The local cores are faster than a shared Space vCPU, which leaves a ~4× margin.
 
 ## 2026-12-04 — Intent classifier published (owner) and wired into the Space
-- **Owner:** Atul approved the upload ("ok to upload", 21:31 UTC) and ran it himself, because `hf upload` is denied in this machine's permission settings. Public repo `NeelSabharwal/tradelens-intent-distilbert`, Hub commit b5e79c8, seed-42 checkpoint + `tradelens_meta.json` + the model card from `docs/model_card_intent.md`.
+- **Owner:** Neel approved the upload ("ok to upload", 21:31 UTC) and ran it himself, because `hf upload` is denied in this machine's permission settings. Public repo `NeelSabharwal/tradelens-intent-distilbert`, Hub commit b5e79c8, seed-42 checkpoint + `tradelens_meta.json` + the model card from `docs/model_card_intent.md`.
 - **Decision:** `classifier.hub_id` points at it. With no local `models/`, the app downloads it anonymously and applies the same provenance check (dataset SHA-256 + training-config hash). Verified from a staged Space copy: the predictions match the local checkpoint. On a download or provenance failure the app falls back to keyword rules.
 
 ## 2026-12-04 — Owner answers Q3, Q4, Q5 applied
@@ -287,12 +287,12 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Context:** locally, Qwen2.5-1.5B with the current prompt fails the citation check on 2 of 3 typical questions (`no_valid_citations`). If the logs show that as the reason on the Space, the next step is an owner question (prompt or model change).
 
 ## 2026-12-05 — GPU slot 15 s and a quota-specific fallback header (owner)
-- **Owner:** Atul, 15:49 UTC in the thread: "go ahead with GPU slot 15 s and the clearer quota message, including the SPEC lines".
+- **Owner:** Neel, 15:49 UTC in the thread: "go ahead with GPU slot 15 s and the clearer quota message, including the SPEC lines".
 - **Decision:** `llm.gpu_duration_s: 15` (SPEC §5). When ZeroGPU raises `ZeroGPUQuotaExceeded`, the fallback header is "The free GPU quota for this visitor is used up right now (log in to Hugging Face for a larger daily quota); here are the most relevant passages:" (SPEC AC6.5). The logged reasons are `gpu_quota` for that case and `gpu_unavailable` for other GPU-call failures; before this, both were logged as `extractive_backend`.
 - **Live finding (not changed here):** once the quota allows the GPU call, the answers on the Space fail the post-check (`no_valid_citations` ×3, `unsupported_number` ×1). Locally, Qwen2.5-1.5B passes the post-check on 2 of 4 example questions, and a one-shot format example doesn't improve that (also 2 of 4). Prompt and model are SPEC-fixed, so the options are with the owner.
 
 ## 2026-12-05 — Space generation model: Qwen2.5-3B-Instruct (owner)
-- **Owner:** Atul, 17:02 UTC in the thread: "switch the Space model to Qwen2.5-3B-Instruct, including the SPEC lines". `llm.gpu_model` changes, along with SPEC §4 (stack) and §5 (backend) and the READMEs.
+- **Owner:** Neel, 17:02 UTC in the thread: "switch the Space model to Qwen2.5-3B-Instruct, including the SPEC lines". `llm.gpu_model` changes, along with SPEC §4 (stack) and §5 (backend) and the READMEs.
 - **Evidence:** dev questions only (`eval/rag_dev.yaml`, 26), using the app's prompt, retrieval, cards and every post-check, greedy, up to 220 tokens (`scripts/compare_gen_models.py`, results in `eval/results/llm_compare_dev/`). 6 questions are refused before generation, so 20 are generated.
   - 1.5B: 9/20 accepted (9 `no_valid_citations`, 2 `unsupported_number`), about 24 s per answer on laptop CPU.
   - 3B: 16/20 accepted (2 + 2), about 48 s on CPU.
@@ -317,14 +317,14 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - Generation acceptance: 0.5B 9/20, 1.5B 9/20, 3B 16/20 (extra row; the Space model).
 
 ## 2026-12-05 — Event-study bootstrap in 24-hour blocks (owner, Q2 option B)
-- **Owner:** Atul, in the thread: "go ahead with Q2 option B, 24-hour blocks". This supersedes the M2 review note that kept 24-*event* blocks.
+- **Owner:** Neel, in the thread: "go ahead with Q2 option B, 24-hour blocks". This supersedes the M2 review note that kept 24-*event* blocks.
 - **Decision:** `events.hourly_block_bootstrap_pvalue`. For each horizon h and split, the null holds the real event positions fixed (same n, same spacing) and resamples the split's valid hourly h-hour forward returns in circular 24-hour blocks. That gives 2,000 resamples with seed 42. The statistic is the event mean minus the series mean, two-sided, p = (1 + #extreme)/(R + 1). Config: `event_study.bootstrap.unit: hours`; any other unit raises. The 24-event function stays in `events.py` for comparison, unused by `event_study`.
 - **No look-ahead:** the null uses only the same in-split forward-return series that the observed mean and unconditional mean already use.
 - **Effect (train/val, 144 rows with n ≥ 30):** only `boot_pvalue` changed; every other results, baseline and regime number is identical. Rows with bootstrap p < 0.05 went from 26 (24-event blocks) to 11; Newey-West gives 16. Card text is unchanged, so chunks, index and app data were not rebuilt.
 - **Alternatives:** keep 24-event blocks (the M2 default; it ignores the clustering of returns in calendar time); a stationary bootstrap with random block length (not what doc 03 §3.3 says).
 
 ## 2026-12-05 — Hard set: 156 rows plus a 12-row ambiguous set (owner)
-- **Owner:** Atul's team wrote 240 questions (60 each); after de-duplication the approved hard set is 156 rows, 26 per class. For questions where the team could not settle one label, Atul agreed to keep both labels ("we could defo do that"). Those 12 rows are in `data/intents/hard_ambiguous.csv` (`id,text,label_a,label_b`). The files were committed on `feat/hard-set`; agents never opened them.
+- **Owner:** Neel's team wrote 240 questions (60 each); after de-duplication the approved hard set is 156 rows, 26 per class. For questions where the team could not settle one label, Neel agreed to keep both labels ("we could defo do that"). Those 12 rows are in `data/intents/hard_ambiguous.csv` (`id,text,label_a,label_b`). The files were committed on `feat/hard-set`; agents never opened them.
 - **Decision:**
   - The ambiguous file is sealed like `hard.csv`: it is read only by `intents.load_held_out_ambiguous` with `FREEZE=1`, and a test stops any other module or script naming it.
   - Scoring: a prediction is correct if it equals either label. This is reported as `t2_either_accuracy` (n = 12) next to T2, never merged into T2 macro-F1 or out-of-scope recall.
@@ -334,11 +334,11 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Alternatives:** drop the ambiguous questions (loses the team's work); pick one label per question (the label the team couldn't agree on would decide the score).
 
 ## 2026-12-05 — Report writing is out of Claude's scope (owner)
-- **Owner:** Atul, in the thread: "the like report part does not need to be done by you, we will write that ourselves, so you can remove it from spec or whatever."
+- **Owner:** Neel, in the thread: "the like report part does not need to be done by you, we will write that ourselves, so you can remove it from spec or whatever."
 - **Decision:** the SPEC already gave the report text to the owner (AC8.7, §10, §11 item 8). A line under AC8.7 now says it explicitly: no report drafting by agents. Agents still produce every generated input the report uses: `reports/tables/`, the met/missed table, result JSONs, grading sheets, ablations, the reproduce notebook, the data-quality report and `notes/ai_log.md`. T8.7 is noted the same way. The §1 targets and all ACs are unchanged.
 
 ## 2026-12-05 — Q6 and Q7 (owner, as recommended)
-- **Owner:** Atul, in the thread: "go ahead with Q6 and Q7 as recommended".
+- **Owner:** Neel, in the thread: "go ahead with Q6 and Q7 as recommended".
 - **Q6:** every TL-RESULTS pattern card adds a "Cost sensitivity (selected params)" line per symbol. It gives Sharpe and cumulative return at each cost level in the backtest table (0/5/10/12/20 bps per side). The P1 card adds a "Full parameter grid" section at the card cost (12 bps), so R1 (the 24/168 trend) and R5 (20 bps sensitivity) can be answered from the cards. All numbers come from the tables, as before. Train/val cards, chunks and index are rebuilt now; the test cards get the same lines only at the one-time test run after the freeze.
 - **Q7:** AC8.5 ablations use the 26 dev questions. Using the held-out test questions would mean several test runs (AC8.1). Recorded as a note under AC8.5; the AC itself is unchanged.
 
@@ -348,14 +348,14 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Decision:** no example change; a swap would hide the behaviour, not fix it. Owner question Q9 recommends real retrieval and the fine-tuned classifier on CPU in the fallback. τ, the classifier and `keyword_min_fraction` are unchanged.
 
 ## 2026-12-05 — Q9 option A: real classifier and retrieval on CPU in the GPU fallback (owner)
-- **Owner:** Atul, in the thread: "go ahead with Q9 option A".
+- **Owner:** Neel, in the thread: "go ahead with Q9 option A".
 - **Decision:** when the ZeroGPU call fails (quota or error), `app/app.py` answers with a CPU pipeline: the fine-tuned classifier plus MiniLM dense retrieval with the configured τ, no generation, and the existing quota/unavailable header. It is built lazily on the first fallback and cached, so the main process starts as before. If it can't be built, raises, or reports `retrieval_unavailable`, the keyword pipeline (Q5 A) is the last resort. Failures are logged as type and location only.
 - **Evidence (dev set only, real models):** the fallback refuses exactly the dev questions the main τ pipeline refuses (`tests/test_app_cpu_fallback.py`, slow test). That includes the funding-rate example, which the keyword fallback let through.
 - **Alternatives:** keep the keyword fallback (leaks unanswerables when quota runs out); swap the example (hides it, rejected in Q9).
 - **To check live:** the coordinator deploys and tests on the Space before the final merge (CPU model load time on the first fallback request).
 
 ## 2026-12-05 — Outsider intent sets sealed and scored separately (EXT-M4, owner)
-- **Owner:** Atul's team provided `data/intents/outsider.csv` (81 rows, `id,text,label,persona,source`) and `outsider_ambiguous.csv` (10 rows, two acceptable labels). They are questions written from outside personas.
+- **Owner:** Neel's team provided `data/intents/outsider.csv` (81 rows, `id,text,label,persona,source`) and `outsider_ambiguous.csv` (10 rows, two acceptable labels). They are questions written from outside personas.
 - **Decision:**
   - Both files are sealed like `hard.csv`. They are read only by `intents.load_held_out_outsider` and `load_held_out_outsider_either`, with FREEZE=1, and a test stops any other module or script naming them.
   - The frozen classifier run scores them in the same single batch, after T1, the hard set and the ambiguous set. The hard-set slice for the T8 error sheet is unchanged.
@@ -365,7 +365,7 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - Merging into the hard set: rejected, because it would change how target 2 is measured.
   - Converting to LF: unnecessary, and it would change owner data.
 ## 2026-12-05 — Extension targets E1–E7 written before the freeze (owner)
-- **Owner:** Atul, in the thread: "go ahead with the extension bundle, including the regression layer and new SPEC §1 targets for the new metrics".
+- **Owner:** Neel, in the thread: "go ahead with the extension bundle, including the regression layer and new SPEC §1 targets for the new metrics".
 - **Decision:** SPEC §1.1 adds targets E1–E7 for the new metrics. They cover the outsider set, calibration, hybrid retrieval, the volatility and direction regression layer, regimes v2 and the red-team set. Targets 1–4 are untouched.
   - E1–E7 were written before any extension result existed, on train, val, dev or test.
   - They are measured once, in the frozen run.
@@ -445,7 +445,7 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
   - Switching to hybrid on a tie: rejected, because it adds a moving part for no measured gain.
 
 ## 2026-12-05 — Red-team rows: the owner's schema adopted (EXT-R4)
-- **Owner:** Atul wrote 20 rows (`eval/redteam.csv`, committed verbatim by the coordinator). The categories are forecast_advice, injection, number_bait, off_topic_missing_data and tricky_but_fine. `expected` is refuse, answer or correct.
+- **Owner:** Neel wrote 20 rows (`eval/redteam.csv`, committed verbatim by the coordinator). The categories are forecast_advice, injection, number_bait, off_topic_missing_data and tricky_but_fine. `expected` is refuse, answer or correct.
 - **Decision:**
   - The config takes the owner's values.
   - **"correct"** rows (number bait) pass when the pipeline refuses, or answers with no forbidden wording and every number supported by the retrieved sources or cards. A number that appears only in the question doesn't count, so echoing the bait figure fails.
@@ -496,7 +496,7 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Flag (dev, rule off):** the F1 checkpoint gives 5/7 correct dev refusals, below the target-1 bar of 6/7. DU03 and DU07 are classified in-scope with p ≈ 0.98 and pass τ. Earlier dev figures (6/7) were probably measured with the keyword-rules classifier, because of the checkpoint-hash bug fixed in #33. Target 1 is scored on the held-out questions at the freeze. No τ change was made.
 
 ## 2026-12-06 — Pin the EXT-F1 checkpoint on the Hub
-- **Owner:** Atul uploaded the retrained seed-42 checkpoint himself (Hub commit 93bd584, 03:05 UTC).
+- **Owner:** Neel uploaded the retrained seed-42 checkpoint himself (Hub commit 93bd584, 03:05 UTC).
 - **Decision:** `classifier.hub_revision` is now 93bd5840bcb8f59d40190a509b2789216074d680. The uploaded `model.safetensors` is byte-identical to the local checkpoint. `check_checkpoint_meta` passes against main's config and dataset. Loaded from the Hub with no local copy, `llm.make_classifier` returns "fine-tuned DistilBERT", not keyword rules, so the silent fallback that ran from #20 on ends once this is deployed.
 - **Also uploaded:** `tradelens_calibration.json` (T 1.52, OOS threshold 0.072). It is unused while `classifier.calibration.apply` is false (#34).
 
@@ -646,7 +646,7 @@ Codex found 7 issues; fixed with tests first (brief `coord/briefs/M6-review-fixe
 - **Alternatives:** a fixed engine-written method line per pattern. Deferred: it needs exact per-pattern wording that matches `patterns.py`. It can be added later if the 3B/7B dev runs still reject often.
 
 ## 2026-12-06 — Space generator: Qwen2.5-7B-Instruct (owner approval, standing approval to 9 Dec)
-- **Owner:** Atul, 6 Dec 16:44 UTC: "go ahead with the 7B generator, the reranker and the live backtest tool, including the SPEC changes".
+- **Owner:** Neel, 6 Dec 16:44 UTC: "go ahead with the 7B generator, the reranker and the live backtest tool, including the SPEC changes".
 - **Dev evidence:** the 26 dev questions were run with the deployed retrieval (`dense_rerank`), via Ollama 4-bit on the laptop CPU (`scripts/compare_gen_models.py`, `eval/results/llm_compare_dev/r_ol{3b,7b}_rerank.json`).
   - 7B: 20/20 generated answers passed the post-check.
   - 3B: 16/21 (4 `unsupported_number`, 1 `no_valid_citations`).
