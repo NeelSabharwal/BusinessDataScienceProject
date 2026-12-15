@@ -14,13 +14,13 @@ Retrieval and generation are measured separately (course 5.1, "Evaluating a RAG 
 
 | Set | Size | Purpose | Rule |
 |---|---|---|---|
-| Dev | ~15 (Atul writes: 10 answerable, 5 unanswerable) | Choose the refusal threshold τ, k, chunk size, prompt wording | May be used freely |
+| Dev | ~15 (Neel writes: 10 answerable, 5 unanswerable) | Choose the refusal threshold τ, k, chunk size, prompt wording | May be used freely |
 | **Test** | **26 (19 answerable + 7 unanswerable)** | Numbers in the report | Run once after the system is frozen |
 | Results questions | 5 | Check numbers in answers match TL-RESULTS cards | Run once at the end |
 
 ### 1.2 Test questions (draft, stored as `eval/rag_test.yaml`)
 
-Expected answers are short key points taken from the source text. Gold documents are the IDs that contain the answer. Answerable questions were written from text actually read today (QuantConnect pages quoted in the research; Wikipedia pages summarised by the fetcher). **Before freezing, Atul re-checks each key point against the downloaded corpus text** [R].
+Expected answers are short key points taken from the source text. Gold documents are the IDs that contain the answer. Answerable questions were written from text actually read today (QuantConnect pages quoted in the research; Wikipedia pages summarised by the fetcher). **Before freezing, Neel re-checks each key point against the downloaded corpus text** [R].
 
 | ID | Question | Expected key points | Gold docs |
 |---|---|---|---|
@@ -69,7 +69,7 @@ Pass = every number in the answer appears verbatim in the cited card; no uncited
 | Retrieval | MRR on A01–A19 | 1/rank of first gold doc | report |
 | Refusal | Correct refusals on U01–U07 | refused by any layer | ≥ 6/7 |
 | Refusal | False refusals on A01–A19 | answerable but refused | ≤ 2/19 |
-| Generation | Correct / partially correct / wrong | Atul grades against key points with a fixed rubric (all key points = correct; some = partial; contradicts or invents = wrong) | ≥ 70 % correct, 0 invented numbers |
+| Generation | Correct / partially correct / wrong | Neel grades against key points with a fixed rubric (all key points = correct; some = partial; contradicts or invents = wrong) | ≥ 70 % correct, 0 invented numbers |
 | Generation | Faithfulness | every claim supported by the cited chunk (manual check) | report count of unsupported claims |
 | Citations | Valid citation rate | cited IDs ⊆ retrieved IDs (automatic) | 100 % after post-check |
 | Results | R1–R5 numeric match | automatic string match against cards | 5/5 |
@@ -116,11 +116,11 @@ Optionally an LLM grader may be used as a second opinion, but the reported numbe
 
 ## 5. Roadmap (Mon 23 Nov → submission-ready Sun 13 Dec) [R]
 
-Atul builds alone, so the plan front-loads the risky steps (hosting, data) and keeps a 2-day buffer.
+The team is small and the deadline is close, so the plan front-loads the risky steps (hosting, data) and keeps a 2-day buffer.
 
 | Dates | Milestone | Done when |
 |---|---|---|
-| **Mon 23 Nov** | Setup (doc 05), create Atul's HF account, find a teammate with an HF account > 30 days old, confirm deadline | Repo exists, env works, CLAUDE.md committed |
+| **Mon 23 Nov** | Setup (doc 05), create Neel's HF account, find a teammate with an HF account > 30 days old, confirm deadline | Repo exists, env works, CLAUDE.md committed |
 | **Tue 24 Nov** | **ZeroGPU hello-world Space** on the teammate's account: Gradio + Qwen2.5-0.5B on `cuda` in `@spaces.GPU` + MiniLM/FAISS on CPU | Public URL answers a question. If no teammate qualifies or it fails, email the professor (fallback F1, doc 03 §8.4) by 25 Nov. |
 | Tue 24 – Wed 25 Nov | Task 1: data pipeline + quality report | `data/processed/klines_1h.parquet`, `reports/data_quality.md` |
 | Thu 26 – Fri 27 Nov | Features, 3 patterns, backtest engine, baselines, leakage tests | `pytest` green; train/val results tables |
@@ -161,8 +161,8 @@ Appendix in the repo, not the page count: full source register, all grid results
 
 ### 7.2 Working agreement [R]
 - One task per branch and PR; small commits; tests with every module.
-- The agent never edits `eval/rag_test.yaml`, `data/intents/hard.csv` or the test split dates without Atul's explicit OK.
-- The agent never runs the test-split evaluation until Atul says "freeze".
+- The agent never edits `eval/rag_test.yaml`, `data/intents/hard.csv` or the test split dates without Neel's explicit OK.
+- The agent never runs the test-split evaluation until Neel says "freeze".
 - Any claim in code comments, README or app text about performance must cite a generated results file.
 
 ### 7.3 First task (paste to Claude Code)

@@ -6,4 +6,4 @@ This folder is our working log from building TradeLens with AI coding agents (Cl
 - `DECISIONS.md`: dated decisions with their reason and the alternatives we considered.
 - `QUESTIONS.md`: the questions that needed a team decision, with the answers.
 
-In these notes, "Atul" and "the owner" refer to Neel Sabharwal (GitHub `NeelSabharwal`). Every decision recorded here was made by the team.
+In these notes, "the owner" refers to Neel Sabharwal (GitHub `NeelSabharwal`). Every decision recorded here was made by the team.
