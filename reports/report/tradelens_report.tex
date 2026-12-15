@@ -230,6 +230,7 @@ R04 & fails & \emph{Why can't a historical backtest that made money establish th
 \end{tabularx}
 \end{table}
 
+\clearpage
 \section{Beyond the brief, and one next step}
 Most extensions we would propose are already built (Table~\ref{tab:beyond}).
 
@@ -268,6 +269,8 @@ We used Claude Code to plan, write tests and review, and Codex to implement most
   \item Its test runner would have used the 0.5B model for the final test answers; a check before the freeze caught it.
 \end{itemize}
 The models failed too: the 3B on the live Space gave buy-and-hold's 121.0\,\% return to the pattern while every number was real, so the number check passed; comparisons are now written by a code template. Our conclusion: automatic checks catch wrong numbers and missing citations, not wrong meaning.
+
+\textbf{Contributions.} \textbf{Neel Sabharwal}: project lead, data pipeline, trading patterns and backtest engine, deployment, held-out test run. \textbf{Marius Rang}: market regimes, results cards, search index, question router, backtest tool, final evaluation write-up and report. \textbf{Fabrice Afopa}: fine-tuned intent classifier, answer generation, spelling fix. \textbf{Ylias Guetari}: Gradio app, Space build, evaluation suite.
 
 \begin{multicols}{2}\renewcommand{\refname}{\normalsize References}
 \begin{thebibliography}{10}\scriptsize
